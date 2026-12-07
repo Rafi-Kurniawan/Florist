@@ -1,0 +1,40 @@
+import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
+import './globals.css';
+import { CartProvider } from '@/lib/cart';
+import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
+
+const inter = Inter({ subsets: ['latin'] });
+
+export const metadata: Metadata = {
+  title: 'Florist & Hampers Studio — Rakit Sendiri, Harga Jelas, Tiba Tepat Waktu',
+  description:
+    'Toko online buket, hampers, dan kado custom. Temukan hadiah wisuda, ulang tahun, dan hampers acara dengan harga otomatis dan jadwal kirim terjamin.',
+  openGraph: {
+    title: 'Florist & Hampers Studio — Rakit Sendiri, Harga Jelas, Tiba Tepat Waktu',
+    description: 'Pesan kado custom dan buket bunga eksklusif tanpa ribet.',
+    url: 'http://localhost:3000',
+    siteName: 'Florist & Hampers Studio',
+    locale: 'id_ID',
+    type: 'website',
+  },
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="id">
+      <body className={`${inter.className} antialiased min-h-screen flex flex-col`}>
+        <CartProvider>
+          <Navbar />
+          <main className="flex-1">{children}</main>
+          <Footer />
+        </CartProvider>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,350 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+enum ComponentKind {
+  ISI
+  TAMBAHAN
+}
+
+enum OrderSource {
+  WEB
+  MANUAL
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+  REFUNDED
+}
+
+enum FulfillmentStatus {
+  WAITING_PAYMENT
+  NEW
+  PREPARING
+  SHIPPED
+  DONE
+  CANCELLED
+}
+
+enum OrderItemType {
+  READY
+  CUSTOM
+}
+
+enum StockEntityType {
+  PRODUCT
+  COMPONENT
+}
+
+model AdminUser {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  password_hash String
+  role          Role     @default(ADMIN)
+  is_active     Boolean  @default(true)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  @@map("admin_user")
+}
+
+model Occasion {
+  id         String            @id @default(cuid())
+  name       String
+  slug       String            @unique
+  sort_order Int               @default(0)
+  is_active  Boolean           @default(true)
+  products   ProductOccasion[]
+  created_at DateTime          @default(now())
+  updated_at DateTime          @updatedAt
+
+  @@map("occasion")
+}
+
+model BudgetRange {
+  id         String   @id @default(cuid())
+  label      String
+  min_price  Int      @default(0)
+  max_price  Int?
+  sort_order Int      @default(0)
+  is_active  Boolean  @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@map("budget_range")
+}
+
+model Product {
+  id          String            @id @default(cuid())
+  name        String
+  slug        String            @unique
+  description String            @default("")
+  price       Int
+  stock       Int               @default(0)
+  is_active   Boolean           @default(true)
+  images      String[]          @default([])
+  occasions   ProductOccasion[]
+  order_items OrderItem[]
+  created_at  DateTime          @default(now())
+  updated_at  DateTime          @updatedAt
+
+  @@map("product")
+}
+
+model ProductOccasion {
+  id          String   @id @default(cuid())
+  product_id  String
+  occasion_id String
+  product     Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  occasion    Occasion @relation(fields: [occasion_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, occasion_id])
+  @@map("product_occasion")
+}
+
+model BoxType {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String    @default("")
+  image       String?
+  is_active   Boolean   @default(true)
+  variants    Variant[]
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+
+  @@map("box_type")
+}
+
+model Variant {
+  id             String      @id @default(cuid())
+  box_type_id    String
+  name           String
+  base_price     Int
+  min_units      Int         @default(1)
+  capacity_units Int         @default(10)
+  is_active      Boolean     @default(true)
+  box_type       BoxType     @relation(fields: [box_type_id], references: [id], onDelete: Cascade)
+  order_items    OrderItem[]
+  created_at     DateTime    @default(now())
+  updated_at     DateTime    @updatedAt
+
+  @@map("variant")
+}
+
+model ComponentCategory {
+  id         String      @id @default(cuid())
+  name       String
+  sort_order Int         @default(0)
+  components Component[]
+  created_at DateTime    @default(now())
+  updated_at DateTime    @updatedAt
+
+  @@map("component_category")
+}
+
+model Component {
+  id                   String               @id @default(cuid())
+  category_id          String
+  name                 String
+  kind                 ComponentKind        @default(ISI)
+  price                Int
+  unit_size            Int                  @default(1)
+  stock                Int?
+  max_qty_per_item     Int?
+  image                String?
+  is_active            Boolean              @default(true)
+  category             ComponentCategory    @relation(fields: [category_id], references: [id], onDelete: Cascade)
+  order_item_components OrderItemComponent[]
+  created_at           DateTime             @default(now())
+  updated_at           DateTime             @updatedAt
+
+  @@map("component")
+}
+
+model DeliveryZone {
+  id         String   @id @default(cuid())
+  name       String
+  fee        Int
+  is_active  Boolean  @default(true)
+  orders     Order[]
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@map("delivery_zone")
+}
+
+model DeliveryDay {
+  id           String   @id @default(cuid())
+  date         String   @unique
+  capacity     Int      @default(10)
+  booked_count Int      @default(0)
+  is_closed    Boolean  @default(false)
+  note         String?
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+
+  @@index([date])
+  @@map("delivery_day")
+}
+
+model Order {
+  id                 String             @id @default(cuid())
+  code               String             @unique
+  access_token       String             @unique
+  source             OrderSource        @default(WEB)
+  payment_status     PaymentStatus      @default(PENDING)
+  fulfillment_status FulfillmentStatus  @default(WAITING_PAYMENT)
+  buyer_name         String
+  buyer_phone        String
+  buyer_email        String?
+  recipient_name     String
+  recipient_phone    String
+  address_line       String
+  zone_id            String
+  delivery_notes     String?
+  delivery_date      String
+  delivery_window    String?
+  card_message       String?
+  subtotal           Int
+  shipping_fee       Int
+  discount           Int                @default(0)
+  total              Int
+  expires_at         DateTime
+  paid_at            DateTime?
+  stock_released_at  DateTime?
+  needs_attention    Boolean            @default(false)
+  attention_reason   String?
+  created_at         DateTime           @default(now())
+  updated_at         DateTime           @updatedAt
+
+  zone               DeliveryZone       @relation(fields: [zone_id], references: [id])
+  items              OrderItem[]
+  payments           Payment[]
+  status_history     OrderStatusHistory[]
+
+  @@index([code])
+  @@index([payment_status, expires_at])
+  @@index([delivery_date])
+  @@map("order")
+}
+
+model OrderItem {
+  id                  String               @id @default(cuid())
+  order_id            String
+  type                OrderItemType        @default(READY)
+  product_id          String?
+  variant_id          String?
+  name_snapshot       String
+  unit_price_snapshot Int
+  qty                 Int                  @default(1)
+  line_total          Int
+  created_at          DateTime             @default(now())
+  updated_at          DateTime             @updatedAt
+
+  order               Order                @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  product             Product?             @relation(fields: [product_id], references: [id], onDelete: SetNull)
+  variant             Variant?             @relation(fields: [variant_id], references: [id], onDelete: SetNull)
+  components          OrderItemComponent[]
+
+  @@map("order_item")
+}
+
+model OrderItemComponent {
+  id                  String        @id @default(cuid())
+  order_item_id       String
+  component_id        String?
+  name_snapshot       String
+  kind                ComponentKind
+  unit_price_snapshot Int
+  qty                 Int           @default(1)
+  line_total          Int
+  created_at          DateTime      @default(now())
+  updated_at          DateTime      @updatedAt
+
+  order_item          OrderItem     @relation(fields: [order_item_id], references: [id], onDelete: Cascade)
+  component           Component?    @relation(fields: [component_id], references: [id], onDelete: SetNull)
+
+  @@map("order_item_component")
+}
+
+model Payment {
+  id           String    @id @default(cuid())
+  order_id     String
+  provider     String    @default("MIDTRANS")
+  provider_ref String?
+  method       String?
+  amount       Int
+  status       String
+  raw_payload  Json?
+  settled_at   DateTime?
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+
+  order        Order     @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@index([provider_ref])
+  @@map("payment")
+}
+
+model OrderStatusHistory {
+  id          String   @id @default(cuid())
+  order_id    String
+  field       String
+  from_status String
+  to_status   String
+  actor       String
+  note        String?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  order       Order    @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@map("order_status_history")
+}
+
+model StockMovement {
+  id          String          @id @default(cuid())
+  entity_type StockEntityType
+  entity_id   String
+  delta       Int
+  reason      String
+  order_id    String?
+  created_at  DateTime        @default(now())
+  updated_at  DateTime        @updatedAt
+
+  @@map("stock_movement")
+}
+
+model Setting {
+  id         String   @id @default(cuid())
+  key        String   @unique
+  value      String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@map("setting")
+}
+
+model AnalyticsEvent {
+  id         String   @id @default(cuid())
+  name       String
+  props      Json
+  session_id String
+  created_at DateTime @default(now())
+
+  @@map("analytics_event")
+}
