@@ -19,6 +19,8 @@ export interface CartItem {
   variantId?: string;
   variantName?: string;
   boxTypeName?: string;
+  wrappingId?: string;
+  wrappingName?: string;
   unitPrice: number;
   qty: number;
   lineTotal: number;

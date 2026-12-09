@@ -16,16 +16,53 @@ import {
   Menu,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  useEffect(() => {
+    if (pathname === '/admin/login') {
+      setAuthChecked(true);
+      return;
+    }
+
+    let cancelled = false;
+    setAuthChecked(false);
+
+    async function verifySession() {
+      try {
+        const res = await fetch('/api/admin/auth/me', { cache: 'no-store' });
+        if (!res.ok) {
+          if (!cancelled) router.replace('/admin/login');
+          return;
+        }
+        if (!cancelled) setAuthChecked(true);
+      } catch {
+        if (!cancelled) router.replace('/admin/login');
+      }
+    }
+
+    verifySession();
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, router]);
 
   // If on login page, don't show admin sidebar
   if (pathname === '/admin/login') {
     return <>{children}</>;
+  }
+
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center">
+        <p className="text-xs font-semibold text-slate-500">Memverifikasi sesi admin...</p>
+      </div>
+    );
   }
 
   const handleLogout = async () => {
@@ -70,8 +107,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Sidebar Desktop */}
       <aside
         className={`${
-          mobileOpen ? 'block' : 'hidden'
-        } md:block w-full md:w-64 bg-slate-900 text-slate-300 shrink-0 flex flex-col justify-between border-r border-slate-800 z-30`}
+          mobileOpen ? 'flex' : 'hidden'
+        } md:flex w-full md:w-64 bg-slate-900 text-slate-300 shrink-0 flex-col justify-between border-r border-slate-800 z-30`}
       >
         <div className="p-5 space-y-6">
           <div className="hidden md:flex items-center gap-3">

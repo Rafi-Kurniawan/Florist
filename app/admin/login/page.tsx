@@ -32,6 +32,7 @@ export default function AdminLoginPage() {
       }
 
       router.push('/admin');
+      router.refresh();
     } catch (err: any) {
       setError(err.message || 'Terjadi kesalahan sistem');
       setLoading(false);

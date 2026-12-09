@@ -1,4 +1,6 @@
 import { prisma } from '@/lib/prisma';
+import { getAdminSession } from '@/lib/auth';
+import { redirect } from 'next/navigation';
 import { formatRupiah } from '@/lib/pricing';
 import { FULFILLMENT_LABELS, PAYMENT_LABELS } from '@/lib/orders';
 import { ShoppingBag, AlertTriangle, Calendar, Clock, ArrowRight, CheckCircle2 } from 'lucide-react';
@@ -7,6 +9,11 @@ import Link from 'next/link';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminDashboardPage() {
+  const session = await getAdminSession();
+  if (!session) {
+    redirect('/admin/login');
+  }
+
   // Ambil tanggal hari ini (WIB)
   const now = new Date();
   const wibOffset = 7 * 60;

@@ -187,28 +187,94 @@ async function main() {
       sort_order: 1,
       components: [
         {
-          name: 'Mawar Merah',
+          name: 'Mawar Merah (1 Tangkai)',
+          legacyNames: ['Mawar Merah'],
+          kind: ComponentKind.ISI,
+          price: 12000,
+          unit_size: 1,
+          stock: 100,
+          image: '/images/flowers/mawar-merah.png',
+        },
+        {
+          name: 'Mawar Pink (1 Tangkai)',
+          legacyNames: ['Mawar Pink'],
+          kind: ComponentKind.ISI,
+          price: 12000,
+          unit_size: 1,
+          stock: 100,
+          image: '/images/flowers/mawar-pink.png',
+        },
+        {
+          name: 'Mawar Putih (1 Tangkai)',
+          legacyNames: [],
+          kind: ComponentKind.ISI,
+          price: 12000,
+          unit_size: 1,
+          stock: 100,
+          image: '/images/flowers/mawar-putih.png',
+        },
+        {
+          name: 'Tulip Pink Pastel (1 Tangkai)',
+          legacyNames: [],
+          kind: ComponentKind.ISI,
+          price: 22000,
+          unit_size: 1,
+          stock: 80,
+          image: '/images/flowers/tulip-pink.png',
+        },
+        {
+          name: 'Bunga Matahari (1 Tangkai)',
+          legacyNames: [],
+          kind: ComponentKind.ISI,
+          price: 18000,
+          unit_size: 1,
+          stock: 80,
+          image: '/images/flowers/bunga-matahari.png',
+        },
+        {
+          name: 'Lily Putih Casablanka (1 Tangkai)',
+          legacyNames: [],
+          kind: ComponentKind.ISI,
+          price: 25000,
+          unit_size: 1,
+          stock: 60,
+          image: '/images/flowers/lily-putih.png',
+        },
+        {
+          name: 'Peony Blush (1 Tangkai)',
+          legacyNames: [],
+          kind: ComponentKind.ISI,
+          price: 28000,
+          unit_size: 1,
+          stock: 60,
+          image: '/images/flowers/peony-blush.png',
+        },
+        {
+          name: 'Hydrangea Biru (1 Tangkai)',
+          legacyNames: [],
+          kind: ComponentKind.ISI,
+          price: 26000,
+          unit_size: 1,
+          stock: 60,
+          image: '/images/flowers/hydrangea-biru.png',
+        },
+        {
+          name: 'Gerbera Daisy Peach (1 Tangkai)',
+          legacyNames: [],
+          kind: ComponentKind.ISI,
+          price: 14000,
+          unit_size: 1,
+          stock: 90,
+          image: '/images/flowers/gerbera-peach.png',
+        },
+        {
+          name: "Baby's Breath (1 Tangkai)",
+          legacyNames: ["Baby's Breath"],
           kind: ComponentKind.ISI,
           price: 8000,
           unit_size: 1,
-          stock: 100,
-          image: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400&auto=format&fit=crop',
-        },
-        {
-          name: 'Mawar Pink',
-          kind: ComponentKind.ISI,
-          price: 8000,
-          unit_size: 1,
-          stock: 100,
-          image: 'https://images.unsplash.com/photo-1559563458-527698bf5295?w=400&auto=format&fit=crop',
-        },
-        {
-          name: "Baby's Breath",
-          kind: ComponentKind.ISI,
-          price: 5000,
-          unit_size: 1,
-          stock: 100,
-          image: 'https://images.unsplash.com/photo-1596707323865-c322b64d1f27?w=400&auto=format&fit=crop',
+          stock: 120,
+          image: '/images/flowers/babys-breath.png',
         },
       ],
     },
@@ -275,13 +341,20 @@ async function main() {
     }
 
     for (const comp of cat.components) {
-      const existingC = await prisma.component.findFirst({
+      const legacyNames = (comp as any).legacyNames as string[] | undefined;
+      let existingC = await prisma.component.findFirst({
         where: { name: comp.name, category_id: category.id },
       });
+      if (!existingC && legacyNames && legacyNames.length > 0) {
+        existingC = await prisma.component.findFirst({
+          where: { name: { in: legacyNames }, category_id: category.id },
+        });
+      }
       if (existingC) {
         await prisma.component.update({
           where: { id: existingC.id },
           data: {
+            name: comp.name,
             kind: comp.kind,
             price: comp.price,
             unit_size: comp.unit_size,

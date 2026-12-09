@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/lib/cart';
 import { formatRupiah } from '@/lib/pricing';
@@ -23,6 +23,7 @@ export default function CheckoutPage() {
   const [zoneId, setZoneId] = useState('');
   const [deliveryDate, setDeliveryDate] = useState('');
   const [cardMessage, setCardMessage] = useState('');
+  const cardPrefilledRef = useRef(false);
 
   // API data
   const [zones, setZones] = useState<any[]>([]);
@@ -38,7 +39,7 @@ export default function CheckoutPage() {
     async function loadCheckoutConfig() {
       try {
         const [zonesRes, deliveryRes] = await Promise.all([
-          fetch('/api/admin/zones'), // or public endpoint
+          fetch('/api/zones'),
           fetch('/api/delivery-days'),
         ]);
 
@@ -66,6 +67,16 @@ export default function CheckoutPage() {
     }
     loadCheckoutConfig();
   }, []);
+
+  useEffect(() => {
+    if (loaded && !cardPrefilledRef.current) {
+      cardPrefilledRef.current = true;
+      const itemWithCard = items.find((i) => i.cardMessage?.trim());
+      if (itemWithCard?.cardMessage) {
+        setCardMessage(itemWithCard.cardMessage);
+      }
+    }
+  }, [loaded, items]);
 
   const selectedZone = zones.find((z) => z.id === zoneId);
   const shippingFee = selectedZone ? selectedZone.fee : 0;

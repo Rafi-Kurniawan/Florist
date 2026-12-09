@@ -96,6 +96,11 @@ export default function CartPage() {
                     <h3 className="font-bold text-base text-slate-900 leading-tight">
                       {item.type === 'CUSTOM' ? item.variantName : item.productName}
                     </h3>
+                    {item.wrappingName && (
+                      <p className="text-[11px] font-semibold text-rose-600 mt-0.5">
+                        Wrapping: {item.wrappingName}
+                      </p>
+                    )}
                     <p className="text-xs text-slate-400 mt-0.5">
                       Harga Satuan: {formatRupiah(item.unitPrice)}
                     </p>
