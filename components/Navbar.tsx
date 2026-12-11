@@ -1,142 +1,164 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useCart } from '@/lib/cart';
 import { ShoppingBag, Sparkles, Search, MessageCircle, Menu, X } from 'lucide-react';
 import { useState } from 'react';
+import NavbarUserButton from '@/components/NavbarUserButton';
 
 export default function Navbar() {
+  const pathname = usePathname();
   const { itemCount, loaded } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const isActive = (href: string) => {
+    if (href === '/') return pathname === '/';
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
+  const desktopNavClass = (href: string) =>
+    `inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm transition-all ${isActive(href)
+      ? 'bg-gradient-to-r from-rose-600 to-pink-500 text-white font-semibold shadow-sm'
+      : 'font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50/70'
+    }`;
+
+  const mobileNavClass = (href: string) =>
+    `flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm transition-all ${isActive(href)
+      ? 'bg-gradient-to-r from-rose-600 to-pink-500 text-white font-semibold shadow-sm'
+      : 'font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600'
+    }`;
+
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-rose-100 shadow-sm">
+    <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-lg border-b border-rose-100/80 shadow-[0_1px_12px_rgba(225,29,72,0.04)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
+        <div className="flex items-center justify-between gap-4 h-[70px]">
           {/* Logo & Brand */}
-          <Link href="/" className="flex items-center gap-2 group">
-            <span className="w-9 h-9 rounded-full bg-gradient-to-tr from-rose-500 to-pink-400 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
+            <span className="w-10 h-10 rounded-full bg-gradient-to-tr from-rose-600 to-pink-400 flex items-center justify-center text-white shadow-sm shadow-rose-200 group-hover:scale-105 transition-transform">
               🌸
             </span>
             <div className="flex flex-col">
-              <span className="font-bold text-lg text-slate-800 tracking-tight leading-none group-hover:text-rose-600 transition-colors">
-                Florist & Hampers
+              <span className="font-bold text-base sm:text-lg text-slate-900 tracking-tight leading-none group-hover:text-rose-600 transition-colors">
+                Florist &amp; Hampers
               </span>
-              <span className="text-[10px] text-rose-500 tracking-widest uppercase font-semibold">
+              <span className="text-[10px] text-rose-500 tracking-[0.18em] uppercase font-semibold mt-0.5">
                 Studio Custom
               </span>
             </div>
           </Link>
 
-          {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-8">
-            <Link
-              href="/"
-              className="text-sm font-medium text-slate-600 hover:text-rose-600 transition-colors"
-            >
+          {/* Center Desktop Navigation Pill */}
+          <nav
+            aria-label="Navigasi utama"
+            className="hidden lg:flex items-center gap-1 bg-slate-50/90 border border-slate-200/70 rounded-full p-1"
+          >
+            <Link href="/" className={desktopNavClass('/')}>
+              <Sparkles className={`w-4 h-4 ${isActive('/beranda') ? 'text-white' : 'text-rose-500'}`} />
               Beranda
             </Link>
-            <Link
-              href="/katalog"
-              className="text-sm font-medium text-slate-600 hover:text-rose-600 transition-colors"
-            >
+            <Link href="/katalog" className={desktopNavClass('/katalog')}>
+              <Sparkles className={`w-4 h-4 ${isActive('/katalog') ? 'text-white' : 'text-rose-500'}`} />
               Katalog Hadiah
             </Link>
-            <Link
-              href="/rakit"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 hover:border-rose-300 transition-all shadow-sm"
-            >
-              <Sparkles className="w-4 h-4 text-rose-500" />
+            <Link href="/rakit" className={desktopNavClass('/rakit')}>
+              <Sparkles className={`w-4 h-4 ${isActive('/rakit') ? 'text-white' : 'text-rose-500'}`} />
               Rakit Kadomu
             </Link>
-            <Link
-              href="/lacak"
-              className="text-sm font-medium text-slate-600 hover:text-rose-600 transition-colors inline-flex items-center gap-1"
-            >
-              <Search className="w-4 h-4" />
+            <Link href="/lacak" className={desktopNavClass('/lacak')}>
+              <Search className="w-3.5 h-3.5" />
               Lacak Pesanan
             </Link>
           </nav>
 
-          {/* Action Buttons: Cart & WhatsApp */}
-          <div className="flex items-center gap-3">
+          {/* Right Action Group: WhatsApp, Cart, Divider, Account */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <Link
               href="https://wa.me/6281234567890?text=Halo%20Admin%20Florist,%20saya%20ingin%20bertanya%20tentang%20pemesanan%20kado"
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-colors"
+              title="WhatsApp Admin"
+              className="hidden sm:inline-flex items-center justify-center gap-1.5 h-9 px-3 xl:px-3.5 rounded-full text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 hover:bg-emerald-100 transition-colors"
             >
-              <MessageCircle className="w-4 h-4 text-emerald-600" />
-              WhatsApp Admin
+              <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span className="hidden xl:inline">WhatsApp</span>
             </Link>
 
             <Link
               href="/keranjang"
-              className="relative p-2 rounded-full text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+              className={`relative w-10 h-10 rounded-full flex items-center justify-center border transition-all ${isActive('/keranjang')
+                ? 'bg-rose-50 border-rose-300 text-rose-600'
+                : 'bg-slate-50 border-slate-200/70 text-slate-700 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600'
+                }`}
               aria-label="Keranjang Belanja"
             >
-              <ShoppingBag className="w-6 h-6" />
+              <ShoppingBag className="w-[18px] h-[18px]" />
               {loaded && itemCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-rose-600 text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center shadow-md animate-pulse">
+                <span className="absolute -top-1 -right-1 bg-rose-600 text-white text-[10px] font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center shadow-sm ring-2 ring-white">
                   {itemCount}
                 </span>
               )}
             </Link>
 
-            {/* Mobile menu toggle */}
+            <span className="hidden sm:block h-6 w-px bg-slate-200/80 mx-0.5" aria-hidden="true" />
+
+            <NavbarUserButton variant="desktop" />
+
+            {/* Mobile / Tablet menu toggle */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100"
+              className="lg:hidden w-10 h-10 rounded-full flex items-center justify-center text-slate-700 bg-slate-50 border border-slate-200/70 hover:bg-rose-50 hover:text-rose-600 transition-colors"
               aria-label="Toggle menu"
             >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile Nav dropdown */}
+      {/* Mobile / Tablet Nav dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-rose-100 bg-white px-4 pt-3 pb-5 space-y-3 shadow-lg">
-          <Link
-            href="/"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
-          >
+        <div className="lg:hidden border-t border-rose-100 bg-white/98 backdrop-blur-md px-4 pt-3 pb-5 space-y-2 shadow-xl">
+          <Link href="/" onClick={() => setMobileMenuOpen(false)} className={mobileNavClass('/')}>
             Beranda
           </Link>
           <Link
             href="/katalog"
             onClick={() => setMobileMenuOpen(false)}
-            className="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
+            className={mobileNavClass('/katalog')}
           >
             Katalog Hadiah
           </Link>
           <Link
             href="/rakit"
             onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg text-base font-semibold text-rose-600 bg-rose-50 border border-rose-200"
+            className={mobileNavClass('/rakit')}
           >
-            <Sparkles className="w-5 h-5 text-rose-500" />
+            <Sparkles className={`w-4 h-4 ${isActive('/rakit') ? 'text-white' : 'text-rose-500'}`} />
             Rakit Kadomu Sendiri
           </Link>
           <Link
             href="/lacak"
             onClick={() => setMobileMenuOpen(false)}
-            className="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
+            className={mobileNavClass('/lacak')}
           >
+            <Search className="w-4 h-4" />
             Lacak Pesanan
           </Link>
-          <Link
-            href="https://wa.me/6281234567890?text=Halo%20Admin%20Florist,%20saya%20ingin%20bertanya%20tentang%20pemesanan%20kado"
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold text-emerald-700 bg-emerald-50"
-          >
-            <MessageCircle className="w-5 h-5 text-emerald-600" />
-            Hubungi WhatsApp Admin
-          </Link>
+
+          <div className="pt-2 mt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <NavbarUserButton variant="mobile" onNavigate={() => setMobileMenuOpen(false)} />
+            <Link
+              href="https://wa.me/6281234567890?text=Halo%20Admin%20Florist,%20saya%20ingin%20bertanya%20tentang%20pemesanan%20kado"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 hover:bg-emerald-100"
+            >
+              <MessageCircle className="w-4 h-4 text-emerald-600" />
+              WhatsApp Admin
+            </Link>
+          </div>
         </div>
       )}
     </header>

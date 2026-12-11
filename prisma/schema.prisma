@@ -61,6 +61,20 @@ model AdminUser {
   @@map("admin_user")
 }
 
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  phone        String?
+  address      String?
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  orders       Order[]
+
+  @@map("user")
+}
+
 model Occasion {
   id         String            @id @default(cuid())
   name       String
@@ -228,10 +242,12 @@ model Order {
   stock_released_at  DateTime?
   needs_attention    Boolean            @default(false)
   attention_reason   String?
+  userId             String?            @map("user_id")
   created_at         DateTime           @default(now())
   updated_at         DateTime           @updatedAt
 
   zone               DeliveryZone       @relation(fields: [zone_id], references: [id])
+  user               User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
   items              OrderItem[]
   payments           Payment[]
   status_history     OrderStatusHistory[]
@@ -239,6 +255,7 @@ model Order {
   @@index([code])
   @@index([payment_status, expires_at])
   @@index([delivery_date])
+  @@index([userId])
   @@map("order")
 }
 

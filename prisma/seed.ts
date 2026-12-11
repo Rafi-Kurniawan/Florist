@@ -23,6 +23,28 @@ async function main() {
   });
   console.log(`✓ Admin dibuat: ${adminEmail}`);
 
+  // 1b. Akun Demo Pembeli
+  const demoEmail = 'demo@florist.com';
+  const demoPasswordHash = await bcrypt.hash('DemoPassword123!', 10);
+
+  await prisma.user.upsert({
+    where: { email: demoEmail },
+    update: {
+      name: 'Pembeli Demo',
+      phone: '081234567890',
+      address: 'Jl. Melati Indah No. 12, Jakarta Selatan',
+      passwordHash: demoPasswordHash,
+    },
+    create: {
+      email: demoEmail,
+      name: 'Pembeli Demo',
+      phone: '081234567890',
+      address: 'Jl. Melati Indah No. 12, Jakarta Selatan',
+      passwordHash: demoPasswordHash,
+    },
+  });
+  console.log(`✓ Akun demo pembeli dibuat: ${demoEmail}`);
+
   // 2. Pengaturan (Setting)
   const initialSettings = [
     { key: 'store_name', value: 'Florist & Hampers Studio' },
