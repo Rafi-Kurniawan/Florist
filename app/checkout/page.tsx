@@ -24,11 +24,13 @@ export default function CheckoutPage() {
   const [deliveryDate, setDeliveryDate] = useState('');
   const [cardMessage, setCardMessage] = useState('');
   const cardPrefilledRef = useRef(false);
+  const profilePrefilledRef = useRef(false);
 
   // API data
   const [zones, setZones] = useState<any[]>([]);
   const [deliveryData, setDeliveryData] = useState<any>(null);
   const [loadingData, setLoadingData] = useState(true);
+  const [authChecked, setAuthChecked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -77,6 +79,37 @@ export default function CheckoutPage() {
       }
     }
   }, [loaded, items]);
+
+  useEffect(() => {
+    if (profilePrefilledRef.current) return;
+    profilePrefilledRef.current = true;
+
+    async function verifyAuthAndPrefill() {
+      try {
+        const res = await fetch('/api/profile', { cache: 'no-store' });
+        if (!res.ok) {
+          router.replace('/masuk?next=/checkout');
+          return;
+        }
+        const data = await res.json();
+        const user = data?.user;
+        if (!user) {
+          router.replace('/masuk?next=/checkout');
+          return;
+        }
+
+        if (user.name) setBuyerName((prev) => prev || user.name);
+        if (user.phone) setBuyerPhone((prev) => prev || user.phone);
+        if (user.email) setBuyerEmail((prev) => prev || user.email);
+        if (user.address) setAddressLine((prev) => prev || user.address);
+        setAuthChecked(true);
+      } catch {
+        router.replace('/masuk?next=/checkout');
+      }
+    }
+
+    verifyAuthAndPrefill();
+  }, [router]);
 
   const selectedZone = zones.find((z) => z.id === zoneId);
   const shippingFee = selectedZone ? selectedZone.fee : 0;
@@ -141,6 +174,10 @@ export default function CheckoutPage() {
       const data = await res.json();
 
       if (!res.ok) {
+        if (res.status === 401) {
+          router.replace('/masuk?next=/checkout');
+          return;
+        }
         setErrorMessage(data.error || 'Terjadi kesalahan saat membuat pesanan');
         setSubmitting(false);
         return;
@@ -177,7 +214,7 @@ export default function CheckoutPage() {
     }
   };
 
-  if (!loaded || loadingData) {
+  if (!loaded || loadingData || !authChecked) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-3">
         <Sparkles className="w-8 h-8 text-rose-500 animate-spin mx-auto" />

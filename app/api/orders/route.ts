@@ -5,6 +5,7 @@ import { calculateOrderPrice, validateUnitCapacity, OrderItemInput } from '@/lib
 import { reserveDeliverySlot, reserveComponentStock, reserveProductStock } from '@/lib/inventory';
 import { midtransProvider } from '@/lib/payments/midtrans';
 import { track } from '@/lib/analytics';
+import { getUserSession } from '@/lib/user-auth';
 import { z } from 'zod';
 import { OrderSource, PaymentStatus, FulfillmentStatus, OrderItemType } from '@prisma/client';
 
@@ -42,6 +43,24 @@ const orderCreateSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
+    let sessionUser;
+    try {
+      sessionUser = await getUserSession();
+    } catch (authErr: unknown) {
+      const message =
+        authErr instanceof Error && authErr.message.includes('USER_SESSION_SECRET')
+          ? authErr.message
+          : 'Gagal memeriksa sesi pengguna.';
+      return NextResponse.json({ error: message }, { status: 500 });
+    }
+
+    if (!sessionUser) {
+      return NextResponse.json(
+        { error: 'Silakan masuk ke akun Anda terlebih dahulu untuk melanjutkan checkout.' },
+        { status: 401 }
+      );
+    }
+
     const body = await req.json();
     const parsed = orderCreateSchema.safeParse(body);
     if (!parsed.success) {
@@ -228,6 +247,7 @@ export async function POST(req: NextRequest) {
           source: OrderSource.WEB,
           payment_status: PaymentStatus.PENDING,
           fulfillment_status: FulfillmentStatus.WAITING_PAYMENT,
+          userId: sessionUser.id,
           buyer_name: data.buyer_name,
           buyer_phone: data.buyer_phone,
           buyer_email: data.buyer_email || null,
