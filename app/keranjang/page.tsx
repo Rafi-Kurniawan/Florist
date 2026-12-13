@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCart } from '@/lib/cart';
 import { formatRupiah } from '@/lib/pricing';
-import { Trash2, ArrowRight, Sparkles, ShoppingBag, ArrowLeft, Heart } from 'lucide-react';
+import { Trash2, ArrowRight, Sparkles, ShoppingBag, ArrowLeft, Heart, Pencil } from 'lucide-react';
 
 export default function CartPage() {
   const { items, removeFromCart, updateQty, subtotal, loaded } = useCart();
@@ -163,7 +163,16 @@ export default function CartPage() {
                     </div>
                   </div>
                 ) : (
-                  <span className="text-xs text-slate-400">1 paket kado</span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-slate-400">1 paket kado</span>
+                    <Link
+                      href={`/rakit?edit=${encodeURIComponent(item.id)}`}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg transition-colors"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      Edit Rakitan
+                    </Link>
+                  </div>
                 )}
 
                 <div className="text-right">

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import type { PlacedCanvasItem } from '@/components/VisualBouquetCanvas';
 
 export interface CartComponent {
   componentId: string;
@@ -26,12 +27,14 @@ export interface CartItem {
   lineTotal: number;
   image?: string;
   components?: CartComponent[];
+  canvasItems?: PlacedCanvasItem[];
   cardMessage?: string;
 }
 
 interface CartContextType {
   items: CartItem[];
   addToCart: (item: Omit<CartItem, 'id'>) => void;
+  updateCartItem: (cartItemId: string, updatedItem: Omit<CartItem, 'id'>) => void;
   removeFromCart: (cartItemId: string) => void;
   updateQty: (cartItemId: string, qty: number) => void;
   clearCart: () => void;
@@ -90,6 +93,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const updateCartItem = (cartItemId: string, updatedItem: Omit<CartItem, 'id'>) => {
+    setItems((prev) =>
+      prev.map((item) => (item.id === cartItemId ? { ...updatedItem, id: cartItemId } : item))
+    );
+  };
+
   const removeFromCart = (cartItemId: string) => {
     setItems((prev) => prev.filter((i) => i.id !== cartItemId));
   };
@@ -125,6 +134,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       value={{
         items,
         addToCart,
+        updateCartItem,
         removeFromCart,
         updateQty,
         clearCart,

@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { formatRupiah } from '@/lib/pricing';
-import { Sparkles, SlidersHorizontal, Check } from 'lucide-react';
+import { Sparkles, SlidersHorizontal, Search, RotateCcw } from 'lucide-react';
 
 interface CatalogPageProps {
   searchParams: {
     acara?: string;
     bujet?: string;
+    q?: string;
+    urut?: string;
   };
 }
 
@@ -15,6 +17,36 @@ export const revalidate = 60;
 export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const selectedOccasion = searchParams.acara || '';
   const selectedBudget = searchParams.bujet || '';
+  const searchQuery = (searchParams.q || '').trim();
+  const selectedSort =
+    searchParams.urut === 'termahal' || searchParams.urut === 'terbaru'
+      ? searchParams.urut
+      : 'termurah';
+
+  const hasActiveFilter = Boolean(
+    selectedOccasion || selectedBudget || searchQuery || selectedSort !== 'termurah'
+  );
+
+  const buildHref = (overrides: {
+    acara?: string;
+    bujet?: string;
+    q?: string;
+    urut?: string;
+  }) => {
+    const params = new URLSearchParams();
+    const acaraVal = overrides.acara !== undefined ? overrides.acara : selectedOccasion;
+    const bujetVal = overrides.bujet !== undefined ? overrides.bujet : selectedBudget;
+    const qVal = overrides.q !== undefined ? overrides.q : searchQuery;
+    const urutVal = overrides.urut !== undefined ? overrides.urut : selectedSort;
+
+    if (acaraVal) params.set('acara', acaraVal);
+    if (bujetVal) params.set('bujet', bujetVal);
+    if (qVal) params.set('q', qVal);
+    if (urutVal && urutVal !== 'termurah') params.set('urut', urutVal);
+
+    const qs = params.toString();
+    return qs ? `/katalog?${qs}` : '/katalog';
+  };
 
   const [occasions, budgetRanges] = await Promise.all([
     prisma.occasion.findMany({ where: { is_active: true }, orderBy: { sort_order: 'asc' } }),
@@ -44,6 +76,20 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
     }
   }
 
+  if (searchQuery) {
+    where.OR = [
+      { name: { contains: searchQuery, mode: 'insensitive' } },
+      { description: { contains: searchQuery, mode: 'insensitive' } },
+    ];
+  }
+
+  const orderBy =
+    selectedSort === 'termahal'
+      ? { price: 'desc' as const }
+      : selectedSort === 'terbaru'
+      ? { created_at: 'desc' as const }
+      : { price: 'asc' as const };
+
   const products = await prisma.product.findMany({
     where,
     include: {
@@ -51,7 +97,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
         include: { occasion: true },
       },
     },
-    orderBy: { price: 'asc' },
+    orderBy,
   });
 
   return (
@@ -75,11 +121,62 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
       </div>
 
       {/* Filter Bar (PRD FR-01) */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
-        <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-          <SlidersHorizontal className="w-4 h-4 text-rose-500" />
-          Filter Hadiah
+      <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+            <SlidersHorizontal className="w-4 h-4 text-rose-500" />
+            Cari &amp; Filter Hadiah
+          </div>
+
+          {hasActiveFilter && (
+            <Link
+              href="/katalog"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-full transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Reset Semua Filter
+            </Link>
+          )}
         </div>
+
+        {/* Search & Sort Form */}
+        <form action="/katalog" method="GET" className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          {selectedOccasion && <input type="hidden" name="acara" value={selectedOccasion} />}
+          {selectedBudget && <input type="hidden" name="bujet" value={selectedBudget} />}
+
+          <div className="sm:col-span-7 relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              name="q"
+              defaultValue={searchQuery}
+              placeholder="Cari nama produk, bunga, cokelat, atau hampers..."
+              className="w-full pl-10 pr-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500 bg-slate-50/60 focus:bg-white transition-colors"
+            />
+          </div>
+
+          <div className="sm:col-span-3">
+            <select
+              name="urut"
+              defaultValue={selectedSort}
+              aria-label="Urutkan produk"
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500 bg-white text-slate-700 font-medium"
+            >
+              <option value="termurah">Harga Termurah</option>
+              <option value="termahal">Harga Termahal</option>
+              <option value="terbaru">Produk Terbaru</option>
+            </select>
+          </div>
+
+          <div className="sm:col-span-2">
+            <button
+              type="submit"
+              className="w-full py-2.5 px-4 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-rose-600 transition-colors shadow-xs"
+            >
+              Terapkan
+            </button>
+          </div>
+        </form>
 
         {/* Filter Acara */}
         <div>
@@ -88,9 +185,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           </span>
           <div className="flex flex-wrap gap-2">
             <Link
-              href={`/katalog?${new URLSearchParams({
-                ...(selectedBudget ? { bujet: selectedBudget } : {}),
-              }).toString()}`}
+              href={buildHref({ acara: '' })}
               className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
                 !selectedOccasion
                   ? 'bg-rose-600 text-white shadow-xs'
@@ -101,15 +196,11 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             </Link>
             {occasions.map((occ) => {
               const isActive = selectedOccasion === occ.slug;
-              const query = new URLSearchParams({
-                acara: occ.slug,
-                ...(selectedBudget ? { bujet: selectedBudget } : {}),
-              }).toString();
 
               return (
                 <Link
                   key={occ.id}
-                  href={`/katalog?${query}`}
+                  href={buildHref({ acara: occ.slug })}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
                     isActive
                       ? 'bg-rose-600 text-white shadow-xs'
@@ -130,9 +221,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           </span>
           <div className="flex flex-wrap gap-2">
             <Link
-              href={`/katalog?${new URLSearchParams({
-                ...(selectedOccasion ? { acara: selectedOccasion } : {}),
-              }).toString()}`}
+              href={buildHref({ bujet: '' })}
               className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
                 !selectedBudget
                   ? 'bg-rose-600 text-white shadow-xs'
@@ -143,15 +232,11 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             </Link>
             {budgetRanges.map((br) => {
               const isActive = selectedBudget === br.label;
-              const query = new URLSearchParams({
-                ...(selectedOccasion ? { acara: selectedOccasion } : {}),
-                bujet: br.label,
-              }).toString();
 
               return (
                 <Link
                   key={br.id}
-                  href={`/katalog?${query}`}
+                  href={buildHref({ bujet: br.label })}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
                     isActive
                       ? 'bg-rose-600 text-white shadow-xs'

@@ -26,6 +26,9 @@ export default function CheckoutPage() {
   const cardPrefilledRef = useRef(false);
   const profilePrefilledRef = useRef(false);
 
+  const [sameAsBuyer, setSameAsBuyer] = useState(false);
+  const errorBannerRef = useRef<HTMLDivElement>(null);
+
   // API data
   const [zones, setZones] = useState<any[]>([]);
   const [deliveryData, setDeliveryData] = useState<any>(null);
@@ -111,9 +114,46 @@ export default function CheckoutPage() {
     verifyAuthAndPrefill();
   }, [router]);
 
+  useEffect(() => {
+    if (sameAsBuyer) {
+      setRecipientName(buyerName);
+      setRecipientPhone(buyerPhone);
+    }
+  }, [sameAsBuyer, buyerName, buyerPhone]);
+
+  useEffect(() => {
+    if (errorMessage && errorBannerRef.current) {
+      errorBannerRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [errorMessage]);
+
   const selectedZone = zones.find((z) => z.id === zoneId);
   const shippingFee = selectedZone ? selectedZone.fee : 0;
   const grandTotal = subtotal + shippingFee;
+
+  const selectedDayRecord = deliveryData?.deliveryDays?.find((d: any) => d.date === deliveryDate);
+  const dayCapacity = selectedDayRecord ? selectedDayRecord.capacity : (deliveryData?.defaultCapacity ?? 10);
+  const dayBooked = selectedDayRecord ? selectedDayRecord.booked_count : 0;
+  const isDayClosed = Boolean(selectedDayRecord?.is_closed);
+  const dayRemaining = Math.max(0, dayCapacity - dayBooked);
+  const isDayUnavailable = Boolean(deliveryDate && (isDayClosed || dayRemaining <= 0));
+
+  const extractApiError = (data: any): string => {
+    if (data?.details && typeof data.details === 'object') {
+      const messages: string[] = [];
+      for (const [key, val] of Object.entries(data.details)) {
+        if (key === '_errors') continue;
+        const errs = (val as any)?._errors;
+        if (Array.isArray(errs) && errs.length > 0) {
+          messages.push(errs[0]);
+        }
+      }
+      if (messages.length > 0) {
+        return `${data.error || 'Data pesanan tidak valid'}: ${messages.join(', ')}`;
+      }
+    }
+    return data?.error || 'Terjadi kesalahan saat membuat pesanan';
+  };
 
   // Handle submit order
   const handlePay = async (e: React.FormEvent) => {
@@ -125,8 +165,32 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (!buyerName || !buyerPhone || !recipientName || !recipientPhone || !addressLine || !zoneId || !deliveryDate) {
+    if (!buyerName.trim() || !buyerPhone.trim() || !recipientName.trim() || !recipientPhone.trim() || !addressLine.trim() || !zoneId || !deliveryDate) {
       setErrorMessage('Mohon lengkapi seluruh kolom yang bertanda bintang (*)');
+      return;
+    }
+
+    if (buyerPhone.trim().length < 8) {
+      setErrorMessage('Nomor WhatsApp/HP pemesan minimal 8 digit');
+      return;
+    }
+
+    if (recipientPhone.trim().length < 8) {
+      setErrorMessage('Nomor HP penerima minimal 8 digit');
+      return;
+    }
+
+    if (addressLine.trim().length < 5) {
+      setErrorMessage('Alamat pengiriman terlalu singkat (minimal 5 karakter)');
+      return;
+    }
+
+    if (isDayUnavailable) {
+      setErrorMessage(
+        isDayClosed
+          ? 'Tanggal pengiriman yang dipilih sedang ditutup. Silakan pilih tanggal lain.'
+          : 'Kuota pengiriman pada tanggal tersebut sudah penuh. Silakan pilih tanggal lain.'
+      );
       return;
     }
 
@@ -178,7 +242,7 @@ export default function CheckoutPage() {
           router.replace('/masuk?next=/checkout');
           return;
         }
-        setErrorMessage(data.error || 'Terjadi kesalahan saat membuat pesanan');
+        setErrorMessage(extractApiError(data));
         setSubmitting(false);
         return;
       }
@@ -266,7 +330,11 @@ export default function CheckoutPage() {
       </div>
 
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-start gap-2.5">
+        <div
+          ref={errorBannerRef}
+          role="alert"
+          className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-start gap-2.5 shadow-xs"
+        >
           <AlertCircle className="w-5 h-5 shrink-0 text-rose-600 mt-0.5" />
           <div>
             <span className="font-bold block">Pemberitahuan Checkout</span>
@@ -331,10 +399,22 @@ export default function CheckoutPage() {
 
           {/* Section 2: Data Penerima & Alamat */}
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
-              <MapPin className="w-4 h-4 text-rose-500" />
-              2. Data Penerima & Alamat Kirim
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-rose-500" />
+                2. Data Penerima &amp; Alamat Kirim
+              </h2>
+
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer select-none bg-rose-50/70 hover:bg-rose-50 border border-rose-100 px-3 py-1.5 rounded-full transition-colors">
+                <input
+                  type="checkbox"
+                  checked={sameAsBuyer}
+                  onChange={(e) => setSameAsBuyer(e.target.checked)}
+                  className="rounded border-rose-300 text-rose-600 focus:ring-rose-500"
+                />
+                Samakan dengan data pemesan
+              </label>
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -346,7 +426,10 @@ export default function CheckoutPage() {
                   required
                   placeholder="Contoh: Anisa Putri, S.Ked"
                   value={recipientName}
-                  onChange={(e) => setRecipientName(e.target.value)}
+                  onChange={(e) => {
+                    setSameAsBuyer(false);
+                    setRecipientName(e.target.value);
+                  }}
                   className="w-full p-2.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500"
                 />
               </div>
@@ -360,7 +443,10 @@ export default function CheckoutPage() {
                   required
                   placeholder="Contoh: 081987654321"
                   value={recipientPhone}
-                  onChange={(e) => setRecipientPhone(e.target.value)}
+                  onChange={(e) => {
+                    setSameAsBuyer(false);
+                    setRecipientPhone(e.target.value);
+                  }}
                   className="w-full p-2.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500"
                 />
               </div>
@@ -424,15 +510,33 @@ export default function CheckoutPage() {
                 <label className="text-xs font-semibold text-slate-700 block mb-1">
                   Pilih Tanggal Pengiriman * (Minimal H+{deliveryData?.leadTimeDays || 1})
                 </label>
-                <input
-                  type="date"
-                  required
-                  min={deliveryData?.minDate}
-                  value={deliveryDate}
-                  onChange={(e) => setDeliveryDate(e.target.value)}
-                  className="w-full sm:w-64 p-2.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500"
-                />
-                <p className="text-[11px] text-slate-500 mt-1">
+                <div className="flex flex-wrap items-center gap-3">
+                  <input
+                    type="date"
+                    required
+                    min={deliveryData?.minDate}
+                    value={deliveryDate}
+                    onChange={(e) => setDeliveryDate(e.target.value)}
+                    className="w-full sm:w-56 p-2.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  />
+
+                  {deliveryDate && (
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border ${
+                        isDayUnavailable
+                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      }`}
+                    >
+                      {isDayClosed
+                        ? 'Tanggal ini ditutup oleh toko'
+                        : dayRemaining <= 0
+                        ? 'Kuota tanggal ini penuh'
+                        : `Tersedia: sisa ${dayRemaining} dari ${dayCapacity} slot`}
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1.5">
                   Kapasitas harian dibatasi agar kualitas rangkaian buket terjaga maksimal.
                 </p>
               </div>
@@ -463,6 +567,25 @@ export default function CheckoutPage() {
             <h2 className="font-bold text-base text-slate-900 border-b border-slate-100 pb-3">
               Ringkasan Pembayaran
             </h2>
+
+            {/* Daftar Item Pesanan */}
+            <div className="space-y-2.5 max-h-48 overflow-y-auto pr-1 border-b border-slate-100 pb-3">
+              {items.map((item) => (
+                <div key={item.id} className="flex items-start justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-800 truncate">
+                      {item.type === 'CUSTOM' ? item.variantName : item.productName}
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      {item.qty}x{item.wrappingName ? ` • ${item.wrappingName}` : ''}
+                    </p>
+                  </div>
+                  <span className="font-semibold text-slate-700 shrink-0">
+                    {formatRupiah(item.lineTotal)}
+                  </span>
+                </div>
+              ))}
+            </div>
 
             <div className="space-y-2.5 text-xs text-slate-600">
               <div className="flex justify-between">

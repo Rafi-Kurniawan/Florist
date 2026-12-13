@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCart } from '@/lib/cart';
-import { ShoppingBag, Sparkles, Search, MessageCircle, Menu, X } from 'lucide-react';
+import { ShoppingBag, Sparkles, Search, MessageCircle, Menu, X, Home, Gift } from 'lucide-react';
 import { useState } from 'react';
 import NavbarUserButton from '@/components/NavbarUserButton';
 
@@ -54,11 +54,11 @@ export default function Navbar() {
             className="hidden lg:flex items-center gap-1 bg-slate-50/90 border border-slate-200/70 rounded-full p-1"
           >
             <Link href="/" className={desktopNavClass('/')}>
-              <Sparkles className={`w-4 h-4 ${isActive('/beranda') ? 'text-white' : 'text-rose-500'}`} />
+              <Home className={`w-4 h-4 ${isActive('/') ? 'text-white' : 'text-rose-500'}`} />
               Beranda
             </Link>
             <Link href="/katalog" className={desktopNavClass('/katalog')}>
-              <Sparkles className={`w-4 h-4 ${isActive('/katalog') ? 'text-white' : 'text-rose-500'}`} />
+              <Gift className={`w-4 h-4 ${isActive('/katalog') ? 'text-white' : 'text-rose-500'}`} />
               Katalog Hadiah
             </Link>
             <Link href="/rakit" className={desktopNavClass('/rakit')}>
@@ -66,7 +66,7 @@ export default function Navbar() {
               Rakit Kadomu
             </Link>
             <Link href="/lacak" className={desktopNavClass('/lacak')}>
-              <Search className="w-3.5 h-3.5" />
+              <Search className={`w-3.5 h-3.5 ${isActive('/lacak') ? 'text-white' : 'text-rose-500'}`} />
               Lacak Pesanan
             </Link>
           </nav>
@@ -120,6 +120,7 @@ export default function Navbar() {
       {mobileMenuOpen && (
         <div className="lg:hidden border-t border-rose-100 bg-white/98 backdrop-blur-md px-4 pt-3 pb-5 space-y-2 shadow-xl">
           <Link href="/" onClick={() => setMobileMenuOpen(false)} className={mobileNavClass('/')}>
+            <Home className={`w-4 h-4 ${isActive('/') ? 'text-white' : 'text-rose-500'}`} />
             Beranda
           </Link>
           <Link
@@ -127,6 +128,7 @@ export default function Navbar() {
             onClick={() => setMobileMenuOpen(false)}
             className={mobileNavClass('/katalog')}
           >
+            <Gift className={`w-4 h-4 ${isActive('/katalog') ? 'text-white' : 'text-rose-500'}`} />
             Katalog Hadiah
           </Link>
           <Link
@@ -142,7 +144,7 @@ export default function Navbar() {
             onClick={() => setMobileMenuOpen(false)}
             className={mobileNavClass('/lacak')}
           >
-            <Search className="w-4 h-4" />
+            <Search className={`w-4 h-4 ${isActive('/lacak') ? 'text-white' : 'text-rose-500'}`} />
             Lacak Pesanan
           </Link>
 

@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, useRef, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { useCart, CartComponent } from '@/lib/cart';
 import { formatRupiah, validateUnitCapacity } from '@/lib/pricing';
 import {
@@ -16,6 +17,7 @@ import {
   Plus,
   Move,
   Layers,
+  Pencil,
 } from 'lucide-react';
 import VisualBouquetCanvas, { PlacedCanvasItem } from '@/components/VisualBouquetCanvas';
 import {
@@ -25,12 +27,15 @@ import {
   BouquetWrappingOption,
 } from '@/lib/wrappings';
 
-export default function GiftBuilderPage() {
+function GiftBuilderContent() {
   const router = useRouter();
-  const { addToCart } = useCart();
+  const searchParams = useSearchParams();
+  const editCartId = searchParams.get('edit');
+  const { addToCart, updateCartItem, items: cartItems, loaded: cartLoaded } = useCart();
 
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(true);
+  const editHydratedRef = useRef<string | null>(null);
 
   // Data from catalog API
   const [boxTypes, setBoxTypes] = useState<any[]>([]);
@@ -72,6 +77,85 @@ export default function GiftBuilderPage() {
   const allComponents = componentCategories.flatMap((cat) => cat.components || []);
   const isiComponents = allComponents.filter((c) => c.kind === 'ISI');
   const tambahanComponents = allComponents.filter((c) => c.kind === 'TAMBAHAN');
+
+  const isEditing = Boolean(
+    editCartId && cartLoaded && cartItems.some((i) => i.id === editCartId && i.type === 'CUSTOM')
+  );
+
+  // Hydrate builder state when editing an existing custom item from cart
+  useEffect(() => {
+    if (loading || !cartLoaded || !editCartId || editHydratedRef.current === editCartId) {
+      return;
+    }
+
+    const targetItem = cartItems.find((i) => i.id === editCartId && i.type === 'CUSTOM');
+    if (!targetItem) {
+      return;
+    }
+
+    editHydratedRef.current = editCartId;
+
+    let matchedBox: any = null;
+    let matchedVariant: any = null;
+    for (const bt of boxTypes) {
+      const v = (bt.variants || []).find((variant: any) => variant.id === targetItem.variantId);
+      if (v) {
+        matchedBox = bt;
+        matchedVariant = v;
+        break;
+      }
+    }
+
+    if (matchedBox && matchedVariant) {
+      setSelectedBoxType(matchedBox);
+      setSelectedVariant(matchedVariant);
+
+      const wrapPool = matchedBox.slug?.includes('kotak')
+        ? GIFT_BOX_WRAPPINGS
+        : matchedBox.slug?.includes('hampers')
+        ? HAMPERS_WRAPPINGS
+        : BOUQUET_WRAPPINGS;
+      const matchedWrap = wrapPool.find((w) => w.id === targetItem.wrappingId) || wrapPool[0];
+      setSelectedWrapping(matchedWrap);
+    }
+
+    setCardMessage(targetItem.cardMessage || '');
+
+    if (targetItem.canvasItems && targetItem.canvasItems.length > 0) {
+      setPlacedCanvasItems(targetItem.canvasItems);
+    } else if (targetItem.components && targetItem.components.length > 0) {
+      const reconstructed: PlacedCanvasItem[] = [];
+      let idx = 0;
+      for (const compItem of targetItem.components) {
+        const orig = allComponents.find((c) => c.id === compItem.componentId);
+        for (let k = 0; k < compItem.qty; k++) {
+          const angle = (idx * 137.5 * Math.PI) / 180;
+          const radius = Math.min(30, 10 + idx * 3);
+          const x = Math.max(18, Math.min(82, 50 + Math.cos(angle) * radius));
+          const y = Math.max(15, Math.min(65, 42 + Math.sin(angle) * (radius * 0.7)));
+          reconstructed.push({
+            id: `placed-edit-${idx}-${Date.now()}`,
+            componentId: compItem.componentId,
+            name: orig?.name || compItem.name,
+            kind: orig?.kind || compItem.kind,
+            price: orig?.price ?? compItem.unitPrice,
+            unitSize: orig?.unit_size ?? compItem.unitSize,
+            image: orig?.image,
+            x: Math.round(x),
+            y: Math.round(y),
+            rotation: Math.round(((idx % 5) - 2) * 8),
+            scale: 1,
+            crop: { top: 0, right: 0, bottom: 0, left: 0 },
+            cornerRadius: 0,
+          });
+          idx++;
+        }
+      }
+      setPlacedCanvasItems(reconstructed);
+    }
+
+    setStep(2);
+  }, [loading, cartLoaded, editCartId, cartItems, boxTypes, allComponents]);
 
   // Group placed canvas items into CartComponent summary
   const componentSummaryMap: Record<string, { comp: any; qty: number }> = {};
@@ -179,8 +263,8 @@ export default function GiftBuilderPage() {
     const activeWrap =
       activeList.find((w) => w.id === selectedWrapping.id) || activeList[0];
 
-    addToCart({
-      type: 'CUSTOM',
+    const cartPayload = {
+      type: 'CUSTOM' as const,
       variantId: selectedVariant.id,
       variantName: `${selectedBoxType.name} - ${selectedVariant.name}`,
       boxTypeName: selectedBoxType.name,
@@ -191,8 +275,15 @@ export default function GiftBuilderPage() {
       lineTotal: liveTotal,
       image: hasCustomWrap ? activeWrap.image : selectedBoxType.image,
       components: selectedIsiList,
+      canvasItems: placedCanvasItems,
       cardMessage: cardMessage.trim() || undefined,
-    });
+    };
+
+    if (isEditing && editCartId) {
+      updateCartItem(editCartId, cartPayload);
+    } else {
+      addToCart(cartPayload);
+    }
 
     router.push('/keranjang');
   };
@@ -208,6 +299,23 @@ export default function GiftBuilderPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-32 space-y-8">
+      {isEditing && (
+        <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3 text-xs text-rose-800">
+          <div className="flex items-center gap-2">
+            <Pencil className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>
+              <strong>Mode Edit Rakitan:</strong> Perubahan akan memperbarui item di keranjang belanja kamu.
+            </span>
+          </div>
+          <Link
+            href="/keranjang"
+            className="font-bold text-rose-700 hover:underline shrink-0"
+          >
+            Batal &amp; Kembali
+          </Link>
+        </div>
+      )}
+
       {/* Step Indicator Header */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
@@ -776,12 +884,27 @@ export default function GiftBuilderPage() {
                 className="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-700 hover:to-pink-600 text-white shadow-md transition-all inline-flex items-center gap-2"
               >
                 <ShoppingBag className="w-4 h-4" />
-                Tambah ke Keranjang
+                {isEditing ? 'Simpan Perubahan' : 'Tambah ke Keranjang'}
               </button>
             )}
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function GiftBuilderPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-3">
+          <Sparkles className="w-8 h-8 text-rose-500 animate-pulse mx-auto" />
+          <p className="text-sm text-slate-500">Menyiapkan studio perakit kado...</p>
+        </div>
+      }
+    >
+      <GiftBuilderContent />
+    </Suspense>
   );
 }
