@@ -33,7 +33,7 @@ export default async function HomePage() {
       <section className="relative overflow-hidden bg-gradient-to-b from-rose-100/60 via-pink-50/40 to-transparent py-16 sm:py-24 border-b border-rose-100/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-100/80 border border-rose-200 text-rose-700 text-xs sm:text-sm font-semibold mb-6 shadow-sm">
-            <Sparkles className="w-4 h-4 text-rose-500 animate-spin" />
+            <Sparkles className="w-4 h-4 text-rose-500 animate-pulse" />
             Toko Kado, Buket & Hampers Custom Terpercaya
           </div>
 
