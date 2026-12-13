@@ -18,7 +18,12 @@ import {
   Layers,
 } from 'lucide-react';
 import VisualBouquetCanvas, { PlacedCanvasItem } from '@/components/VisualBouquetCanvas';
-import { BOUQUET_WRAPPINGS, BouquetWrappingOption } from '@/lib/wrappings';
+import {
+  BOUQUET_WRAPPINGS,
+  GIFT_BOX_WRAPPINGS,
+  HAMPERS_WRAPPINGS,
+  BouquetWrappingOption,
+} from '@/lib/wrappings';
 
 export default function GiftBuilderPage() {
   const router = useRouter();
@@ -156,21 +161,35 @@ export default function GiftBuilderPage() {
     setPlacedCanvasItems((prev) => [...prev, cloned]);
   };
 
+  const isBouquetType = selectedBoxType?.slug === 'buket';
+  const isGiftBoxType = Boolean(selectedBoxType?.slug?.includes('kotak'));
+  const isHamperType = Boolean(selectedBoxType?.slug?.includes('hampers'));
+  const targetLabel = isGiftBoxType ? 'kado' : isHamperType ? 'hampers' : 'buket';
+  const targetLabelCap = isGiftBoxType ? 'Kado' : isHamperType ? 'Hampers' : 'Buket';
+
   const handleFinish = () => {
     if (!selectedVariant || !capacityCheck.isValid) return;
 
-    const isBouquet = selectedBoxType?.slug === 'buket';
+    const hasCustomWrap = isBouquetType || isGiftBoxType || isHamperType;
+    const activeList = isGiftBoxType
+      ? GIFT_BOX_WRAPPINGS
+      : isHamperType
+        ? HAMPERS_WRAPPINGS
+        : BOUQUET_WRAPPINGS;
+    const activeWrap =
+      activeList.find((w) => w.id === selectedWrapping.id) || activeList[0];
+
     addToCart({
       type: 'CUSTOM',
       variantId: selectedVariant.id,
       variantName: `${selectedBoxType.name} - ${selectedVariant.name}`,
       boxTypeName: selectedBoxType.name,
-      wrappingId: isBouquet ? selectedWrapping.id : undefined,
-      wrappingName: isBouquet ? selectedWrapping.name : undefined,
+      wrappingId: hasCustomWrap ? activeWrap.id : undefined,
+      wrappingName: hasCustomWrap ? activeWrap.name : undefined,
       unitPrice: basePrice,
       qty: 1,
       lineTotal: liveTotal,
-      image: isBouquet ? selectedWrapping.image : selectedBoxType.image,
+      image: hasCustomWrap ? activeWrap.image : selectedBoxType.image,
       components: selectedIsiList,
       cardMessage: cardMessage.trim() || undefined,
     });
@@ -198,7 +217,7 @@ export default function GiftBuilderPage() {
             </span>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               {step === 1 && '1. Pilih Jenis & Ukuran Kado'}
-              {step === 2 && '2. Rakit & Tempel Bahan ke Kanvas Buket'}
+              {step === 2 && `2. Rakit & Tempel Bahan ke Kanvas ${targetLabelCap}`}
               {step === 3 && '3. Tambah Aksesoris Dekorasi'}
               {step === 4 && '4. Tulis Pesan Kartu Ucapan'}
               {step === 5 && '5. Ringkasan Desain & Tambah ke Keranjang'}
@@ -241,6 +260,19 @@ export default function GiftBuilderPage() {
                       setSelectedBoxType(bt);
                       if (bt.variants && bt.variants.length > 0) {
                         setSelectedVariant(bt.variants[0]);
+                      }
+                      if (bt.slug?.includes('kotak')) {
+                        setSelectedWrapping((prev) =>
+                          GIFT_BOX_WRAPPINGS.some((w) => w.id === prev.id) ? prev : GIFT_BOX_WRAPPINGS[0]
+                        );
+                      } else if (bt.slug?.includes('hampers')) {
+                        setSelectedWrapping((prev) =>
+                          HAMPERS_WRAPPINGS.some((w) => w.id === prev.id) ? prev : HAMPERS_WRAPPINGS[0]
+                        );
+                      } else if (bt.slug === 'buket') {
+                        setSelectedWrapping((prev) =>
+                          BOUQUET_WRAPPINGS.some((w) => w.id === prev.id) ? prev : BOUQUET_WRAPPINGS[0]
+                        );
                       }
                     }}
                     className={`p-4 rounded-2xl border text-left transition-all flex flex-col justify-between ${
@@ -310,48 +342,66 @@ export default function GiftBuilderPage() {
               </div>
             </div>
           )}
-          {selectedBoxType && selectedBoxType.slug === 'buket' && (
-            <div>
-              <label className="text-sm font-bold text-slate-800 block mb-1">
-                Pilih Kertas Wrapping Buket HD (5 Pilihan Real-Live):
-              </label>
-              <p className="text-xs text-slate-500 mb-3">
-                Sudah termasuk dalam harga dasar varian buket dan bisa diganti langsung di kanvas desain.
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                {BOUQUET_WRAPPINGS.map((wrap) => {
-                  const isSelected = selectedWrapping.id === wrap.id;
-                  return (
-                    <button
-                      key={wrap.id}
-                      type="button"
-                      onClick={() => setSelectedWrapping(wrap)}
-                      className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${
-                        isSelected
-                          ? 'border-rose-500 bg-rose-50/50 shadow-sm ring-2 ring-rose-500/20'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="aspect-[3/4] rounded-xl bg-gradient-to-b from-slate-50 to-rose-50/30 overflow-hidden mb-2.5 flex items-center justify-center p-1.5">
-                        <img
-                          src={wrap.image}
-                          alt={wrap.name}
-                          className="w-full h-full object-contain drop-shadow-sm"
-                        />
-                      </div>
-                      <div>
-                        <div className="flex items-center justify-between gap-1">
-                          <h3 className="font-bold text-xs text-slate-900 leading-tight">{wrap.name}</h3>
-                          {isSelected && <Check className="w-3.5 h-3.5 text-rose-600 shrink-0" />}
+          {(isBouquetType || isGiftBoxType || isHamperType) && (() => {
+            const wrappingList = isGiftBoxType
+              ? GIFT_BOX_WRAPPINGS
+              : isHamperType
+                ? HAMPERS_WRAPPINGS
+                : BOUQUET_WRAPPINGS;
+            const activeId = wrappingList.some((w) => w.id === selectedWrapping.id)
+              ? selectedWrapping.id
+              : wrappingList[0].id;
+            return (
+              <div>
+                <label className="text-sm font-bold text-slate-800 block mb-1">
+                  {isGiftBoxType
+                    ? `Pilih Wrapping Kotak Kado HD (${wrappingList.length} Model Bisa Diisi):`
+                    : isHamperType
+                      ? `Pilih Keranjang Hampers HD (${wrappingList.length} Model Anyaman Realistis):`
+                      : `Pilih Kertas Wrapping Buket HD (${wrappingList.length} Pilihan Real-Live):`}
+                </label>
+                <p className="text-xs text-slate-500 mb-3">
+                  {isGiftBoxType
+                    ? 'Kotak kado terbuka bertekstur HD realistis siap diisi bunga, cokelat, & boneka. Bisa diganti langsung di kanvas.'
+                    : isHamperType
+                      ? 'Keranjang anyaman rotan HD terbuka dengan alas kain & pita satin siap diisi hadiah. Bisa diganti langsung di kanvas.'
+                      : 'Sudah termasuk dalam harga dasar varian buket dan bisa diganti langsung di kanvas desain.'}
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                  {wrappingList.map((wrap) => {
+                    const isSelected = activeId === wrap.id;
+                    return (
+                      <button
+                        key={wrap.id}
+                        type="button"
+                        onClick={() => setSelectedWrapping(wrap)}
+                        className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${
+                          isSelected
+                            ? 'border-rose-500 bg-rose-50/50 shadow-sm ring-2 ring-rose-500/20'
+                            : 'border-slate-200 bg-white hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="aspect-[3/4] rounded-xl bg-gradient-to-b from-slate-50 to-rose-50/30 overflow-hidden mb-2.5 flex items-center justify-center p-1.5">
+                          <img
+                            src={wrap.image}
+                            alt={wrap.name}
+                            className="w-full h-full object-contain drop-shadow-sm"
+                          />
                         </div>
-                        <p className="text-[10px] text-slate-500 mt-1 line-clamp-2">{wrap.subtitle}</p>
-                      </div>
-                    </button>
-                  );
-                })}
+                        <div>
+                          <div className="flex items-center justify-between gap-1">
+                            <h3 className="font-bold text-xs text-slate-900 leading-tight">{wrap.name}</h3>
+                            {isSelected && <Check className="w-3.5 h-3.5 text-rose-600 shrink-0" />}
+                          </div>
+                          <p className="text-[10px] text-slate-500 mt-1 line-clamp-2">{wrap.subtitle}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
       )}
 
@@ -395,7 +445,7 @@ export default function GiftBuilderPage() {
             {capacityCheck.isValid && (
               <p className="text-xs text-emerald-600 flex items-center gap-1 font-medium">
                 <Check className="w-3.5 h-3.5 shrink-0" />
-                Kapasitas buket terpenuhi! Anda bisa lanjut atau geser posisi bunga di buket.
+                Kapasitas {targetLabel} terpenuhi! Anda bisa lanjut atau geser posisi item di {targetLabel}.
               </p>
             )}
           </div>
@@ -418,7 +468,7 @@ export default function GiftBuilderPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
-                Pilih Bahan untuk Ditaruh di Buket:
+                Pilih Bahan untuk Ditaruh di {targetLabelCap}:
               </h3>
               <span className="text-xs text-slate-400">
                 (Tarik / Drag gambar ke kanvas atau klik tombol +)
@@ -481,7 +531,7 @@ export default function GiftBuilderPage() {
                               </div>
                               {qty > 0 && (
                                 <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md mt-1 inline-block">
-                                  {qty} terpasang di buket
+                                  {qty} terpasang di {targetLabel}
                                 </span>
                               )}
                             </div>
@@ -507,48 +557,6 @@ export default function GiftBuilderPage() {
               );
             })}
           </div>
-          {selectedBoxType && selectedBoxType.slug === 'buket' && (
-            <div>
-              <label className="text-sm font-bold text-slate-800 block mb-1">
-                Pilih Kertas Wrapping Buket HD (5 Pilihan Real-Live):
-              </label>
-              <p className="text-xs text-slate-500 mb-3">
-                Sudah termasuk dalam harga dasar varian buket dan bisa diganti langsung di kanvas desain.
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                {BOUQUET_WRAPPINGS.map((wrap) => {
-                  const isSelected = selectedWrapping.id === wrap.id;
-                  return (
-                    <button
-                      key={wrap.id}
-                      type="button"
-                      onClick={() => setSelectedWrapping(wrap)}
-                      className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${
-                        isSelected
-                          ? 'border-rose-500 bg-rose-50/50 shadow-sm ring-2 ring-rose-500/20'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="aspect-[3/4] rounded-xl bg-gradient-to-b from-slate-50 to-rose-50/30 overflow-hidden mb-2.5 flex items-center justify-center p-1.5">
-                        <img
-                          src={wrap.image}
-                          alt={wrap.name}
-                          className="w-full h-full object-contain drop-shadow-sm"
-                        />
-                      </div>
-                      <div>
-                        <div className="flex items-center justify-between gap-1">
-                          <h3 className="font-bold text-xs text-slate-900 leading-tight">{wrap.name}</h3>
-                          {isSelected && <Check className="w-3.5 h-3.5 text-rose-600 shrink-0" />}
-                        </div>
-                        <p className="text-[10px] text-slate-500 mt-1 line-clamp-2">{wrap.subtitle}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </div>
       )}
 
@@ -557,7 +565,7 @@ export default function GiftBuilderPage() {
         <div className="space-y-6">
           <div className="p-4 rounded-xl bg-rose-50 border border-rose-100 text-xs text-rose-700 flex items-center gap-2">
             <Info className="w-4 h-4 shrink-0" />
-            Aksesoris dekorasi bersifat opsional dan otomatis dipasangkan pada buket tanpa mengurangi kapasitas unit bunga.
+            Aksesoris dekorasi bersifat opsional dan otomatis dipasangkan pada {targetLabel} tanpa mengurangi kapasitas unit isian.
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -605,48 +613,6 @@ export default function GiftBuilderPage() {
               );
             })}
           </div>
-          {selectedBoxType && selectedBoxType.slug === 'buket' && (
-            <div>
-              <label className="text-sm font-bold text-slate-800 block mb-1">
-                Pilih Kertas Wrapping Buket HD (5 Pilihan Real-Live):
-              </label>
-              <p className="text-xs text-slate-500 mb-3">
-                Sudah termasuk dalam harga dasar varian buket dan bisa diganti langsung di kanvas desain.
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                {BOUQUET_WRAPPINGS.map((wrap) => {
-                  const isSelected = selectedWrapping.id === wrap.id;
-                  return (
-                    <button
-                      key={wrap.id}
-                      type="button"
-                      onClick={() => setSelectedWrapping(wrap)}
-                      className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${
-                        isSelected
-                          ? 'border-rose-500 bg-rose-50/50 shadow-sm ring-2 ring-rose-500/20'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="aspect-[3/4] rounded-xl bg-gradient-to-b from-slate-50 to-rose-50/30 overflow-hidden mb-2.5 flex items-center justify-center p-1.5">
-                        <img
-                          src={wrap.image}
-                          alt={wrap.name}
-                          className="w-full h-full object-contain drop-shadow-sm"
-                        />
-                      </div>
-                      <div>
-                        <div className="flex items-center justify-between gap-1">
-                          <h3 className="font-bold text-xs text-slate-900 leading-tight">{wrap.name}</h3>
-                          {isSelected && <Check className="w-3.5 h-3.5 text-rose-600 shrink-0" />}
-                        </div>
-                        <p className="text-[10px] text-slate-500 mt-1 line-clamp-2">{wrap.subtitle}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </div>
       )}
 
@@ -688,48 +654,6 @@ export default function GiftBuilderPage() {
               </div>
             )}
           </div>
-          {selectedBoxType && selectedBoxType.slug === 'buket' && (
-            <div>
-              <label className="text-sm font-bold text-slate-800 block mb-1">
-                Pilih Kertas Wrapping Buket HD (5 Pilihan Real-Live):
-              </label>
-              <p className="text-xs text-slate-500 mb-3">
-                Sudah termasuk dalam harga dasar varian buket dan bisa diganti langsung di kanvas desain.
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                {BOUQUET_WRAPPINGS.map((wrap) => {
-                  const isSelected = selectedWrapping.id === wrap.id;
-                  return (
-                    <button
-                      key={wrap.id}
-                      type="button"
-                      onClick={() => setSelectedWrapping(wrap)}
-                      className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${
-                        isSelected
-                          ? 'border-rose-500 bg-rose-50/50 shadow-sm ring-2 ring-rose-500/20'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="aspect-[3/4] rounded-xl bg-gradient-to-b from-slate-50 to-rose-50/30 overflow-hidden mb-2.5 flex items-center justify-center p-1.5">
-                        <img
-                          src={wrap.image}
-                          alt={wrap.name}
-                          className="w-full h-full object-contain drop-shadow-sm"
-                        />
-                      </div>
-                      <div>
-                        <div className="flex items-center justify-between gap-1">
-                          <h3 className="font-bold text-xs text-slate-900 leading-tight">{wrap.name}</h3>
-                          {isSelected && <Check className="w-3.5 h-3.5 text-rose-600 shrink-0" />}
-                        </div>
-                        <p className="text-[10px] text-slate-500 mt-1 line-clamp-2">{wrap.subtitle}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </div>
       )}
 
@@ -761,9 +685,10 @@ export default function GiftBuilderPage() {
               <h3 className="text-lg font-bold text-slate-900 mt-1">
                 {selectedBoxType?.name} — {selectedVariant?.name}
               </h3>
-              {selectedBoxType?.slug === 'buket' && (
+              {(isBouquetType || isGiftBoxType || isHamperType) && (
                 <p className="text-xs text-slate-600 mt-1">
-                  Wrapping Pilihan: <span className="font-bold text-slate-800">{selectedWrapping.name}</span>
+                  {isHamperType ? 'Keranjang Pilihan:' : 'Wrapping Pilihan:'}{' '}
+                  <span className="font-bold text-slate-800">{selectedWrapping.name}</span>
                 </p>
               )}
               <p className="text-sm text-rose-600 font-bold mt-0.5">
@@ -809,48 +734,6 @@ export default function GiftBuilderPage() {
               </span>
             </div>
           </div>
-          {selectedBoxType && selectedBoxType.slug === 'buket' && (
-            <div>
-              <label className="text-sm font-bold text-slate-800 block mb-1">
-                Pilih Kertas Wrapping Buket HD (5 Pilihan Real-Live):
-              </label>
-              <p className="text-xs text-slate-500 mb-3">
-                Sudah termasuk dalam harga dasar varian buket dan bisa diganti langsung di kanvas desain.
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                {BOUQUET_WRAPPINGS.map((wrap) => {
-                  const isSelected = selectedWrapping.id === wrap.id;
-                  return (
-                    <button
-                      key={wrap.id}
-                      type="button"
-                      onClick={() => setSelectedWrapping(wrap)}
-                      className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${
-                        isSelected
-                          ? 'border-rose-500 bg-rose-50/50 shadow-sm ring-2 ring-rose-500/20'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="aspect-[3/4] rounded-xl bg-gradient-to-b from-slate-50 to-rose-50/30 overflow-hidden mb-2.5 flex items-center justify-center p-1.5">
-                        <img
-                          src={wrap.image}
-                          alt={wrap.name}
-                          className="w-full h-full object-contain drop-shadow-sm"
-                        />
-                      </div>
-                      <div>
-                        <div className="flex items-center justify-between gap-1">
-                          <h3 className="font-bold text-xs text-slate-900 leading-tight">{wrap.name}</h3>
-                          {isSelected && <Check className="w-3.5 h-3.5 text-rose-600 shrink-0" />}
-                        </div>
-                        <p className="text-[10px] text-slate-500 mt-1 line-clamp-2">{wrap.subtitle}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </div>
       )}
 

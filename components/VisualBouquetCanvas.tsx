@@ -25,7 +25,12 @@ import {
   Undo2,
   RotateCcw as ResetIcon,
 } from 'lucide-react';
-import { BOUQUET_WRAPPINGS, BouquetWrappingOption } from '@/lib/wrappings';
+import {
+  BOUQUET_WRAPPINGS,
+  GIFT_BOX_WRAPPINGS,
+  HAMPERS_WRAPPINGS,
+  BouquetWrappingOption,
+} from '@/lib/wrappings';
 
 export interface CropInsets {
   top: number;
@@ -388,8 +393,17 @@ export default function VisualBouquetCanvas({
   const isHamper = boxType?.slug?.includes('hampers');
   const isBox = boxType?.slug?.includes('kotak');
   const isBouquet = !isHamper && !isBox;
+  const targetLabel = isBox ? 'kado' : isHamper ? 'hampers' : 'buket';
+  const targetLabelCap = isBox ? 'Kado' : isHamper ? 'Hampers' : 'Buket';
 
-  const activeWrap = selectedWrapping || BOUQUET_WRAPPINGS[0];
+  const wrapList = isBox
+    ? GIFT_BOX_WRAPPINGS
+    : isHamper
+      ? HAMPERS_WRAPPINGS
+      : BOUQUET_WRAPPINGS;
+  const activeWrap =
+    (selectedWrapping && wrapList.find((w) => w.id === selectedWrapping.id)) ||
+    wrapList[0];
   const selectedItem = placedItems.find((i) => i.id === activeItemId) || null;
   const selectedIndex = selectedItem ? placedItems.findIndex((i) => i.id === selectedItem.id) : -1;
 
@@ -737,9 +751,9 @@ export default function VisualBouquetCanvas({
         <div className="flex items-center gap-2">
           <span className="font-bold text-slate-800 flex items-center gap-1.5">
             <Sparkles className="w-4 h-4 text-rose-500" />
-            Studio Kanvas Buket ({placedItems.length} item)
+            Studio Kanvas {targetLabelCap} ({placedItems.length} item)
           </span>
-          {isBouquet && (
+          {(isBouquet || isBox || isHamper) && (
             <span className="hidden sm:inline-block px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 text-[10px] font-semibold">
               {activeWrap.name}
             </span>
@@ -789,7 +803,7 @@ export default function VisualBouquetCanvas({
               Grid
             </button>
 
-            {isBouquet && (
+            {(isBouquet || isBox || isHamper) && (
               <button
                 type="button"
                 onClick={() => setFrontPocketEnabled((p) => !p)}
@@ -798,10 +812,16 @@ export default function VisualBouquetCanvas({
                     ? 'bg-rose-50 text-rose-700 border-rose-200'
                     : 'bg-white text-slate-600 border-slate-200'
                 }`}
-                title="Tampilkan lapisan depan wrapping menutupi pangkal tangkai"
+                title={
+                  isBox
+                    ? 'Tampilkan dinding depan kotak menutupi bagian bawah isi kado'
+                    : isHamper
+                      ? 'Tampilkan dinding depan keranjang menutupi bagian bawah isi hampers'
+                      : 'Tampilkan lapisan depan wrapping menutupi pangkal tangkai'
+                }
               >
                 {frontPocketEnabled ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
-                Saku Depan
+                {isBox || isHamper ? 'Dinding Depan' : 'Saku Depan'}
               </button>
             )}
 
@@ -842,15 +862,21 @@ export default function VisualBouquetCanvas({
         </div>
       )}
 
-      {/* Live 5-Wrapping Quick Switcher Strip */}
-      {!readOnly && isBouquet && onSelectWrapping && (
+      {/* Live Wrapping Quick Switcher Strip (Buket 10 / Kotak Kado 5 / Hampers 5) */}
+      {!readOnly && (isBouquet || isBox || isHamper) && onSelectWrapping && (
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="font-bold text-slate-700">Pilih Gaya Wrapping HD (Real-Live):</span>
+          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+            <span className="font-bold text-slate-700">
+              {isBox
+                ? `Pilih Model Kotak Kado HD (${wrapList.length} Mode Bisa Diisi):`
+                : isHamper
+                  ? `Pilih Keranjang Hampers HD (${wrapList.length} Model Bisa Diisi):`
+                  : `Pilih Gaya Wrapping HD (${wrapList.length} Mode Real-Live):`}
+            </span>
             <span className="text-slate-400">{activeWrap.subtitle}</span>
           </div>
-          <div className="grid grid-cols-5 gap-2">
-            {BOUQUET_WRAPPINGS.map((wrap) => {
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+            {wrapList.map((wrap) => {
               const isSelected = activeWrap.id === wrap.id;
               return (
                 <button
@@ -932,30 +958,21 @@ export default function VisualBouquetCanvas({
           {placedItems.length === 0 && (
             <div className="absolute inset-x-0 top-4 flex justify-center pointer-events-none z-[3]">
               <p className="text-[11px] font-semibold text-rose-500/80 bg-white/85 px-3.5 py-1 rounded-full shadow-xs border border-rose-100">
-                Seret (drag) bunga dari bawah atau klik &ldquo;+ Pasang&rdquo; untuk merangkai buket
+                Seret (drag) item dari bawah atau klik &ldquo;+ Pasang&rdquo; untuk merangkai {targetLabel}
               </p>
             </div>
           )}
 
           {/* BACK LAYER: Realistic Bouquet Wrapping / Hamper / Box */}
           <div className="absolute inset-0 pointer-events-none flex items-end justify-center z-[1]">
-            {isHamper ? (
-              <div className="w-64 sm:w-80 h-32 bg-amber-800/85 rounded-t-3xl border-4 border-amber-900/60 shadow-xl flex items-center justify-center relative overflow-hidden">
-                <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:12px_12px]" />
-                <span className="text-xs font-bold text-amber-200 uppercase tracking-widest">
-                  {boxType?.name}
-                </span>
-              </div>
-            ) : isBox ? (
-              <div className="w-56 sm:w-72 h-36 bg-gradient-to-tr from-pink-600 to-rose-500 rounded-t-2xl shadow-xl border-t-4 border-pink-400 relative flex items-center justify-center">
-                <div className="w-8 h-full bg-amber-300 shadow-sm" />
-                <div className="w-full h-8 bg-amber-300 absolute shadow-sm" />
-                <div className="w-12 h-12 rounded-full bg-amber-400 absolute -top-6 border-2 border-amber-200 shadow-md flex items-center justify-center text-xs">
-                  🎀
-                </div>
-                <span className="absolute bottom-2 text-xs font-bold text-white uppercase tracking-wider">
-                  {boxType?.name}
-                </span>
+            {isHamper || isBox ? (
+              <div className="relative h-[92%] aspect-square max-w-full flex items-end justify-center pb-1">
+                <img
+                  src={activeWrap.image}
+                  alt={activeWrap.name}
+                  draggable={false}
+                  className="h-full w-full object-contain object-bottom drop-shadow-xl"
+                />
               </div>
             ) : (
               <div className="relative h-[86%] w-[78%] sm:w-[64%] flex items-end justify-center pb-1">
@@ -1195,17 +1212,27 @@ export default function VisualBouquetCanvas({
             );
           })}
 
-          {/* FRONT POCKET LAYER: Realistic V-cut Lower Cone & Satin Bow */}
-          {isBouquet && frontPocketEnabled && (
+          {/* FRONT POCKET / BOX & HAMPER FRONT WALL LAYER */}
+          {(isBouquet || isBox || isHamper) && frontPocketEnabled && (
             <div className="absolute inset-0 pointer-events-none flex items-end justify-center z-[55]">
-              <div className="relative h-[86%] w-[78%] sm:w-[64%] flex items-end justify-center pb-1">
+              <div
+                className={`relative flex items-end justify-center pb-1 ${
+                  isBox || isHamper
+                    ? 'h-[92%] aspect-square max-w-full'
+                    : 'h-[86%] w-[78%] sm:w-[64%]'
+                }`}
+              >
                 <img
                   src={activeWrap.image}
                   alt=""
                   aria-hidden="true"
                   draggable={false}
                   style={{
-                    clipPath: 'polygon(0% 56%, 50% 66%, 100% 56%, 100% 100%, 0% 100%)',
+                    clipPath: isBox
+                      ? 'polygon(0% 62.5%, 100% 62.5%, 100% 100%, 0% 100%)'
+                      : isHamper
+                        ? 'polygon(0% 59%, 50% 62.5%, 100% 59%, 100% 100%, 0% 100%)'
+                        : 'polygon(0% 56%, 50% 66%, 100% 56%, 100% 100%, 0% 100%)',
                   }}
                   className="h-full w-full object-contain object-bottom drop-shadow-md"
                 />
@@ -1585,7 +1612,7 @@ export default function VisualBouquetCanvas({
                     <div>
                       <h5 className="font-bold text-slate-800">Penghapus Detail Bunga (Eraser)</h5>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        Usap langsung di kotak kiri atau langsung pada bunga di kanvas buket untuk menghapus daun/tangkai yang tidak diinginkan.
+                        Usap langsung di kotak kiri atau langsung pada gambar di kanvas {targetLabel} untuk menghapus bagian yang tidak diinginkan.
                       </p>
                     </div>
 
