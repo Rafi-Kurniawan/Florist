@@ -1,6 +1,8 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { formatRupiah } from '@/lib/pricing';
+import { getUserSession } from '@/lib/user-auth';
 import { Sparkles, SlidersHorizontal, Search, RotateCcw } from 'lucide-react';
 
 interface CatalogPageProps {
@@ -12,9 +14,26 @@ interface CatalogPageProps {
   };
 }
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export default async function CatalogPage({ searchParams }: CatalogPageProps) {
+  let sessionUser = null;
+  try {
+    sessionUser = await getUserSession();
+  } catch {
+    sessionUser = null;
+  }
+
+  if (!sessionUser) {
+    const qs = new URLSearchParams();
+    if (searchParams.acara) qs.set('acara', searchParams.acara);
+    if (searchParams.bujet) qs.set('bujet', searchParams.bujet);
+    if (searchParams.q) qs.set('q', searchParams.q);
+    if (searchParams.urut) qs.set('urut', searchParams.urut);
+    const nextPath = qs.toString() ? `/katalog?${qs.toString()}` : '/katalog';
+    redirect(`/masuk?next=${encodeURIComponent(nextPath)}`);
+  }
+
   const selectedOccasion = searchParams.acara || '';
   const selectedBudget = searchParams.bujet || '';
   const searchQuery = (searchParams.q || '').trim();

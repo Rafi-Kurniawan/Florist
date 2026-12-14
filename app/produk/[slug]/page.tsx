@@ -1,6 +1,6 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
-import { formatRupiah } from '@/lib/pricing';
+import { getUserSession } from '@/lib/user-auth';
 import ProductDetailClient from './ProductDetailClient';
 
 interface ProductDetailPageProps {
@@ -9,9 +9,20 @@ interface ProductDetailPageProps {
   };
 }
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export default async function ProductDetailPage({ params }: ProductDetailPageProps) {
+  let sessionUser = null;
+  try {
+    sessionUser = await getUserSession();
+  } catch {
+    sessionUser = null;
+  }
+
+  if (!sessionUser) {
+    redirect(`/masuk?next=${encodeURIComponent(`/produk/${params.slug}`)}`);
+  }
+
   const product = await prisma.product.findUnique({
     where: { slug: params.slug },
     include: {

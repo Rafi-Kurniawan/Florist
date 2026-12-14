@@ -82,9 +82,15 @@ function LoginFormContent() {
         </div>
 
         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-rose-100/80 shadow-lg shadow-rose-950/5 space-y-5">
-          {redirectTarget === '/checkout' && (
+          {redirectTarget !== '/profil' && (
             <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs leading-relaxed">
-              Silakan masuk terlebih dahulu untuk melanjutkan checkout. Item di keranjang belanja Anda tetap tersimpan.
+              {redirectTarget.startsWith('/rakit')
+                ? 'Silakan masuk atau daftar akun terlebih dahulu sebelum merakit kado custom.'
+                : redirectTarget.startsWith('/katalog') || redirectTarget.startsWith('/produk')
+                ? 'Silakan masuk atau daftar akun terlebih dahulu sebelum memilih produk.'
+                : redirectTarget.startsWith('/keranjang')
+                ? 'Silakan masuk terlebih dahulu untuk melihat keranjang belanja Anda.'
+                : 'Silakan masuk terlebih dahulu untuk melanjutkan checkout. Item di keranjang belanja Anda tetap tersimpan.'}
             </div>
           )}
 
