@@ -665,7 +665,7 @@ async function main() {
       description: 'Buket mawar merah cantik nan minimalis dengan sentuhan baby breath segar.',
       price: 85000, // < 100k
       stock: 30,
-      images: ['https://images.unsplash.com/photo-1561181286-d3fee7d55364?w=600&auto=format&fit=crop'],
+      images: ['/images/products/buket-mawar-simple-elegance.jpg'],
       occasions: ['wisuda', 'ulang-tahun'],
     },
     {
@@ -674,7 +674,7 @@ async function main() {
       description: 'Bingkisan kado mungil berisi boneka mini dan cokelat lezat berhias pita.',
       price: 95000, // < 100k
       stock: 25,
-      images: ['https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=600&auto=format&fit=crop'],
+      images: ['/images/products/kotak-kado-ceria-mini.jpg'],
       occasions: ['ulang-tahun'],
     },
     {
@@ -683,7 +683,7 @@ async function main() {
       description: 'Rangkaian mawar merah segar dengan pembungkus hitam-emas mewah untuk perayaan kelulusan.',
       price: 150000, // 100k - 250k
       stock: 20,
-      images: ['https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&auto=format&fit=crop'],
+      images: ['/images/products/buket-wisuda-mawar-merah-klasik.jpg'],
       occasions: ['wisuda'],
     },
     {
@@ -692,7 +692,7 @@ async function main() {
       description: 'Buket boneka beruang toga wisuda dilengkapi bunga abadi dan balon ucapan selamat.',
       price: 220000, // 100k - 250k
       stock: 15,
-      images: ['https://images.unsplash.com/photo-1559454403-b8fb88521f11?w=600&auto=format&fit=crop'],
+      images: ['/images/products/buket-boneka-kelulusan-bear.jpg'],
       occasions: ['wisuda'],
     },
     {
@@ -701,7 +701,7 @@ async function main() {
       description: 'Paket hampers keranjang mini dengan aneka camilan premium dan kartu ucapan kustom.',
       price: 180000, // 100k - 250k
       stock: 18,
-      images: ['https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=600&auto=format&fit=crop'],
+      images: ['/images/products/hampers-mini-syukuran-manis.jpg'],
       occasions: ['hampers-acara'],
     },
     {
@@ -710,7 +710,7 @@ async function main() {
       description: 'Keranjang hampers penuh aneka cokelat impor, snack renyah, dan balon karakter ulang tahun.',
       price: 280000, // 250k - 500k
       stock: 10,
-      images: ['https://images.unsplash.com/photo-1621939514649-280e2ee25f60?w=600&auto=format&fit=crop'],
+      images: ['/images/products/hampers-snack-cokelat-ultah-ceria.jpg'],
       occasions: ['ulang-tahun'],
     },
     {
@@ -719,7 +719,7 @@ async function main() {
       description: 'Rangkaian bunga segar di dalam vas kotak kayu estetik untuk hiasan meja acara spesial.',
       price: 320000, // 250k - 500k
       stock: 10,
-      images: ['https://images.unsplash.com/photo-1559563458-527698bf5295?w=600&auto=format&fit=crop'],
+      images: ['/images/products/buket-bunga-meja-perayaan-anggun.jpg'],
       occasions: ['hampers-acara', 'wisuda'],
     },
     {
@@ -728,7 +728,7 @@ async function main() {
       description: 'Buket raksasa berisi mawar pink import premium, lampu LED peri, dan pita satin mewah.',
       price: 550000, // > 500k
       stock: 8,
-      images: ['https://images.unsplash.com/photo-1582794543139-8ac9cb0f7b11?w=600&auto=format&fit=crop'],
+      images: ['/images/products/buket-mewah-sweet-17-pink-rose-deluxe.jpg'],
       occasions: ['ulang-tahun'],
     },
     {
@@ -737,7 +737,7 @@ async function main() {
       description: 'Hampers keranjang kayu premium dengan kombinasi teh artisan, madu, cokelat, dan aroma diffuser.',
       price: 650000, // > 500k
       stock: 12,
-      images: ['https://images.unsplash.com/photo-1513201099705-a9746e1e201f?w=600&auto=format&fit=crop'],
+      images: ['/images/products/hampers-spesial-corporate-acara-eksekutif.jpg'],
       occasions: ['hampers-acara'],
     },
   ];
