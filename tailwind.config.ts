@@ -23,6 +23,57 @@ const config: Config = {
           950: '#430c1a',
         },
       },
+      keyframes: {
+        float: {
+          '0%, 100%': { transform: 'translateY(0px) rotate(0deg)' },
+          '50%': { transform: 'translateY(-10px) rotate(2deg)' },
+        },
+        'float-reverse': {
+          '0%, 100%': { transform: 'translateY(0px) rotate(0deg)' },
+          '50%': { transform: 'translateY(10px) rotate(-2deg)' },
+        },
+        blob: {
+          '0%, 100%': { transform: 'translate(0px, 0px) scale(1)' },
+          '33%': { transform: 'translate(26px, -18px) scale(1.08)' },
+          '66%': { transform: 'translate(-18px, 16px) scale(0.94)' },
+        },
+        'fade-up': {
+          '0%': { opacity: '0', transform: 'translateY(20px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        'pop-in': {
+          '0%': { opacity: '0', transform: 'scale(0.92) translateY(12px)' },
+          '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+        },
+        'slide-down': {
+          '0%': { opacity: '0', transform: 'translateY(-8px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        'gradient-x': {
+          '0%, 100%': { backgroundPosition: '0% 50%' },
+          '50%': { backgroundPosition: '100% 50%' },
+        },
+        wiggle: {
+          '0%, 100%': { transform: 'rotate(-4deg)' },
+          '50%': { transform: 'rotate(4deg)' },
+        },
+        marquee: {
+          '0%': { transform: 'translateX(0%)' },
+          '100%': { transform: 'translateX(-50%)' },
+        },
+      },
+      animation: {
+        float: 'float 4.5s ease-in-out infinite',
+        'float-slow': 'float 6.5s ease-in-out infinite',
+        'float-reverse': 'float-reverse 5.5s ease-in-out infinite',
+        blob: 'blob 9s ease-in-out infinite',
+        'fade-up': 'fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'pop-in': 'pop-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'slide-down': 'slide-down 0.24s ease-out both',
+        'gradient-x': 'gradient-x 4s ease infinite',
+        wiggle: 'wiggle 2.2s ease-in-out infinite',
+        marquee: 'marquee 28s linear infinite',
+      },
     },
   },
   plugins: [],

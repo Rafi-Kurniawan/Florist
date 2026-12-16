@@ -91,10 +91,17 @@ function RegisterFormContent() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-140px)] bg-gradient-to-b from-rose-50/70 via-pink-50/20 to-transparent py-12 sm:py-16 px-4">
-      <div className="max-w-lg mx-auto space-y-6">
-        <div className="text-center space-y-2">
-          <div className="w-14 h-14 bg-gradient-to-tr from-rose-600 to-pink-500 text-white rounded-2xl flex items-center justify-center mx-auto shadow-md shadow-rose-200">
+    <div className="relative overflow-hidden min-h-[calc(100vh-140px)] bg-gradient-to-b from-rose-50/70 via-pink-50/20 to-transparent py-12 sm:py-16 px-4">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-rose-200/40 blur-3xl animate-blob" />
+        <div
+          className="absolute bottom-10 -left-16 w-72 h-72 rounded-full bg-pink-200/40 blur-3xl animate-blob"
+          style={{ animationDelay: '3s' }}
+        />
+      </div>
+      <div className="relative z-10 max-w-lg mx-auto space-y-6">
+        <div className="text-center space-y-2 animate-fade-up">
+          <div className="w-14 h-14 bg-gradient-to-tr from-rose-600 to-pink-500 text-white rounded-2xl flex items-center justify-center mx-auto shadow-md shadow-rose-200 animate-float">
             <UserPlus className="w-6 h-6" />
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -105,7 +112,10 @@ function RegisterFormContent() {
           </p>
         </div>
 
-        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-rose-100/80 shadow-lg shadow-rose-950/5 space-y-5">
+        <div
+          className="bg-white/95 backdrop-blur-sm p-6 sm:p-8 rounded-3xl border border-rose-100/80 shadow-lg shadow-rose-950/5 space-y-5 animate-fade-up"
+          style={{ animationDelay: '120ms' }}
+        >
         {error && (
           <div
             role="alert"
