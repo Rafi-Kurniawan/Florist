@@ -3,8 +3,9 @@ import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { formatRupiah } from '@/lib/pricing';
 import { getUserSession } from '@/lib/user-auth';
-import { Sparkles, SlidersHorizontal, Search, RotateCcw } from 'lucide-react';
+import { Sparkles, SlidersHorizontal, RotateCcw } from 'lucide-react';
 import ScrollReveal from '@/components/ScrollReveal';
+import CatalogSearchSort, { type CatalogSortOption } from '@/components/CatalogSearchSort';
 
 interface CatalogPageProps {
   searchParams: {
@@ -38,10 +39,17 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const selectedOccasion = searchParams.acara || '';
   const selectedBudget = searchParams.bujet || '';
   const searchQuery = (searchParams.q || '').trim();
-  const selectedSort =
+  const selectedSort: CatalogSortOption =
     searchParams.urut === 'termahal' || searchParams.urut === 'terbaru'
       ? searchParams.urut
       : 'termurah';
+
+  const sortLabel =
+    selectedSort === 'termahal'
+      ? 'Harga Termahal'
+      : selectedSort === 'terbaru'
+      ? 'Produk Terbaru'
+      : 'Harga Termurah';
 
   const hasActiveFilter = Boolean(
     selectedOccasion || selectedBudget || searchQuery || selectedSort !== 'termurah'
@@ -105,10 +113,10 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 
   const orderBy =
     selectedSort === 'termahal'
-      ? { price: 'desc' as const }
+      ? [{ price: 'desc' as const }, { name: 'asc' as const }]
       : selectedSort === 'terbaru'
-      ? { created_at: 'desc' as const }
-      : { price: 'asc' as const };
+      ? [{ created_at: 'desc' as const }, { id: 'desc' as const }]
+      : [{ price: 'asc' as const }, { name: 'asc' as const }];
 
   const products = await prisma.product.findMany({
     where,
@@ -162,44 +170,13 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           )}
         </div>
 
-        {/* Search & Sort Form */}
-        <form action="/katalog" method="GET" className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          {selectedOccasion && <input type="hidden" name="acara" value={selectedOccasion} />}
-          {selectedBudget && <input type="hidden" name="bujet" value={selectedBudget} />}
-
-          <div className="sm:col-span-7 relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              name="q"
-              defaultValue={searchQuery}
-              placeholder="Cari nama produk, bunga, cokelat, atau hampers..."
-              className="w-full pl-10 pr-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500 bg-slate-50/60 focus:bg-white transition-colors"
-            />
-          </div>
-
-          <div className="sm:col-span-3">
-            <select
-              name="urut"
-              defaultValue={selectedSort}
-              aria-label="Urutkan produk"
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500 bg-white text-slate-700 font-medium"
-            >
-              <option value="termurah">Harga Termurah</option>
-              <option value="termahal">Harga Termahal</option>
-              <option value="terbaru">Produk Terbaru</option>
-            </select>
-          </div>
-
-          <div className="sm:col-span-2">
-            <button
-              type="submit"
-              className="w-full py-2.5 px-4 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-rose-600 transition-colors shadow-xs"
-            >
-              Terapkan
-            </button>
-          </div>
-        </form>
+        {/* Search & Sort Form (otomatis mengurutkan saat dropdown berubah) */}
+        <CatalogSearchSort
+          selectedOccasion={selectedOccasion}
+          selectedBudget={selectedBudget}
+          searchQuery={searchQuery}
+          selectedSort={selectedSort}
+        />
 
         {/* Filter Acara */}
         <div>
@@ -276,8 +253,13 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 
       {/* Product List */}
       <div>
-        <div className="text-xs text-slate-500 mb-4 font-medium">
-          Menampilkan <span className="font-bold text-slate-800">{products.length}</span> produk yang cocok
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 mb-4 font-medium">
+          <div>
+            Menampilkan <span className="font-bold text-slate-800">{products.length}</span> produk yang cocok
+          </div>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-100 font-semibold">
+            Urutan: {sortLabel}
+          </div>
         </div>
 
         {products.length === 0 ? (

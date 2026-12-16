@@ -30,9 +30,9 @@ const bodySchema = z.object({
         .max(30),
 });
 
-// Pembatas sederhana: maks 8 pesan per menit per IP (disimpan di memori server).
+// Pembatas sederhana: maks 20 pesan per menit per IP (disimpan di memori server).
 const WINDOW_MS = 60_000;
-const MAX_PER_WINDOW = 8;
+const MAX_PER_WINDOW = 20;
 const hits = new Map<string, number[]>();
 
 function isRateLimited(key: string): boolean {
@@ -86,7 +86,7 @@ export async function POST(req: Request) {
     const apiKey = process.env.GEMINI_API_KEY?.trim();
     if (!apiKey) {
         return NextResponse.json({
-            reply: generateFallbackReply(lastUserMessage),
+            reply: generateFallbackReply(lastUserMessage, messages),
         });
     }
 
@@ -118,7 +118,7 @@ export async function POST(req: Request) {
             if (res.status === 429) {
                 console.warn(`Gemini API rate limited (${model}), menggunakan fallback lokal.`);
                 return NextResponse.json({
-                    reply: generateFallbackReply(lastUserMessage),
+                    reply: generateFallbackReply(lastUserMessage, messages),
                 });
             }
 
@@ -128,7 +128,7 @@ export async function POST(req: Request) {
                     continue;
                 }
                 return NextResponse.json({
-                    reply: generateFallbackReply(lastUserMessage),
+                    reply: generateFallbackReply(lastUserMessage, messages),
                 });
             }
 
@@ -148,12 +148,12 @@ export async function POST(req: Request) {
         }
 
         return NextResponse.json({
-            reply: generateFallbackReply(lastUserMessage),
+            reply: generateFallbackReply(lastUserMessage, messages),
         });
     } catch (err) {
         console.error("Chat route error, menggunakan fallback lokal:", err);
         return NextResponse.json({
-            reply: generateFallbackReply(lastUserMessage),
+            reply: generateFallbackReply(lastUserMessage, messages),
         });
     }
 }
