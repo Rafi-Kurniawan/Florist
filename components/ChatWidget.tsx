@@ -5,7 +5,7 @@ import { Loader2, MessageCircle, Send, X } from "lucide-react";
 
 type Msg = { role: "user" | "assistant"; content: string; handoff?: boolean };
 
-const WA_NUMBER = process.env.NEXT_PUBLIC_WA_NUMBER ?? "";
+const WA_NUMBER = process.env.NEXT_PUBLIC_WA_NUMBER || "6281234567890";
 const HANDOFF_TAG = "[[ADMIN]]";
 const GREETING =
   "Halo! Saya asisten Florist & Hampers. Mau tanya soal hadiah, cara merakit buket, atau pengiriman?";

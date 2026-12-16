@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { SYSTEM_PROMPT } from "../../../lib/chat-knowledge";
+import { generateFallbackReply } from "../../../lib/chat-fallback";
 
 export const runtime = "nodejs";
 
@@ -49,14 +50,6 @@ function isRateLimited(key: string): boolean {
 }
 
 export async function POST(req: Request) {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-        return NextResponse.json(
-            { error: "Asisten belum dikonfigurasi." },
-            { status: 500 }
-        );
-    }
-
     const ip =
         req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     if (isRateLimited(ip)) {
@@ -87,6 +80,16 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Pesan tidak valid." }, { status: 400 });
     }
 
+    const lastUserMessage =
+        [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
+
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey) {
+        return NextResponse.json({
+            reply: generateFallbackReply(lastUserMessage),
+        });
+    }
+
     try {
         const requestPayload = JSON.stringify({
             systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
@@ -101,7 +104,6 @@ export async function POST(req: Request) {
             },
         });
 
-        let lastStatus = 502;
         for (const model of FALLBACK_MODELS) {
             const res = await fetch(getModelUrl(model), {
                 method: "POST",
@@ -114,26 +116,20 @@ export async function POST(req: Request) {
             });
 
             if (res.status === 429) {
-                return NextResponse.json(
-                    {
-                        error:
-                            "Kuota asisten sedang penuh. Coba lagi beberapa saat lagi.",
-                    },
-                    { status: 429 }
-                );
+                console.warn(`Gemini API rate limited (${model}), menggunakan fallback lokal.`);
+                return NextResponse.json({
+                    reply: generateFallbackReply(lastUserMessage),
+                });
             }
 
             if (!res.ok) {
-                lastStatus = res.status;
                 console.error(`Gemini API error (${model}):`, res.status, await res.text());
-                // Jika model sedang high demand (503) atau tidak ditemukan (404), coba model cadangan berikutnya
                 if (res.status === 503 || res.status === 404 || res.status === 500) {
                     continue;
                 }
-                return NextResponse.json(
-                    { error: "Asisten sedang bermasalah. Coba lagi nanti." },
-                    { status: 502 }
-                );
+                return NextResponse.json({
+                    reply: generateFallbackReply(lastUserMessage),
+                });
             }
 
             const data = (await res.json()) as {
@@ -151,25 +147,13 @@ export async function POST(req: Request) {
             return NextResponse.json({ reply });
         }
 
-        if (lastStatus === 503) {
-            return NextResponse.json(
-                {
-                    error:
-                        "Asisten sedang sibuk karena trafik tinggi. Coba lagi beberapa saat lagi.",
-                },
-                { status: 503 }
-            );
-        }
-
-        return NextResponse.json(
-            { error: "Asisten sedang bermasalah. Coba lagi nanti." },
-            { status: 502 }
-        );
+        return NextResponse.json({
+            reply: generateFallbackReply(lastUserMessage),
+        });
     } catch (err) {
-        console.error("Chat route error:", err);
-        return NextResponse.json(
-            { error: "Asisten sedang bermasalah. Coba lagi nanti." },
-            { status: 502 }
-        );
+        console.error("Chat route error, menggunakan fallback lokal:", err);
+        return NextResponse.json({
+            reply: generateFallbackReply(lastUserMessage),
+        });
     }
 }
