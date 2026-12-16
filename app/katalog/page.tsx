@@ -3,9 +3,14 @@ import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { formatRupiah } from '@/lib/pricing';
 import { getUserSession } from '@/lib/user-auth';
-import { Sparkles, SlidersHorizontal, RotateCcw } from 'lucide-react';
+import { Sparkles, SlidersHorizontal, RotateCcw, X } from 'lucide-react';
 import ScrollReveal from '@/components/ScrollReveal';
 import CatalogSearchSort, { type CatalogSortOption } from '@/components/CatalogSearchSort';
+
+function formatCategoryLabel(name: string): string {
+  if (name.toLowerCase() === 'hampers acara') return 'Hampers & Bingkisan';
+  return name;
+}
 
 interface CatalogPageProps {
   searchParams: {
@@ -128,6 +133,17 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
     orderBy,
   });
 
+  const selectedOccasionObj = occasions.find((o) => o.slug === selectedOccasion);
+  const occasionOptions = occasions.map((occ) => ({
+    id: occ.id,
+    slug: occ.slug,
+    label: formatCategoryLabel(occ.name),
+  }));
+  const budgetOptions = budgetRanges.map((br) => ({
+    id: br.id,
+    label: br.label,
+  }));
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Header */}
@@ -144,14 +160,14 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           className="btn-sheen group inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold text-white bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-700 hover:to-pink-600 shadow-md transition-all hover:scale-105 active:scale-95 shrink-0"
         >
           <Sparkles className="w-4 h-4 group-hover:rotate-12 transition-transform" />
-          Rakit Sendiri Sesuai Bujet
+          Rakit Sendiri Sesuai Keinginan
         </Link>
       </div>
 
-      {/* Filter Bar (PRD FR-01) */}
+      {/* Filter & Search Bar (Dropdown Rapi) */}
       <div
-        className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-5 animate-fade-up"
-        style={{ animationDelay: '100ms' }}
+        className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4 animate-fade-up"
+        style={{ animationDelay: '80ms' }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
@@ -170,92 +186,50 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           )}
         </div>
 
-        {/* Search & Sort Form (otomatis mengurutkan saat dropdown berubah) */}
         <CatalogSearchSort
+          occasions={occasionOptions}
+          budgetRanges={budgetOptions}
           selectedOccasion={selectedOccasion}
           selectedBudget={selectedBudget}
           searchQuery={searchQuery}
           selectedSort={selectedSort}
         />
-
-        {/* Filter Acara */}
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-2">
-            Kategori Acara:
-          </span>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href={buildHref({ acara: '' })}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                !selectedOccasion
-                  ? 'bg-rose-600 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Semua Acara
-            </Link>
-            {occasions.map((occ) => {
-              const isActive = selectedOccasion === occ.slug;
-
-              return (
-                <Link
-                  key={occ.id}
-                  href={buildHref({ acara: occ.slug })}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                    isActive
-                      ? 'bg-rose-600 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {occ.name}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Filter Bujet */}
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-2">
-            Rentang Bujet:
-          </span>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href={buildHref({ bujet: '' })}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                !selectedBudget
-                  ? 'bg-rose-600 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Semua Harga
-            </Link>
-            {budgetRanges.map((br) => {
-              const isActive = selectedBudget === br.label;
-
-              return (
-                <Link
-                  key={br.id}
-                  href={buildHref({ bujet: br.label })}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                    isActive
-                      ? 'bg-rose-600 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {br.label}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
       </div>
 
       {/* Product List */}
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 mb-4 font-medium">
-          <div>
-            Menampilkan <span className="font-bold text-slate-800">{products.length}</span> produk yang cocok
+          <div className="flex flex-wrap items-center gap-2">
+            <span>
+              Menampilkan <span className="font-bold text-slate-800">{products.length}</span> produk yang cocok
+            </span>
+            {selectedOccasionObj && (
+              <Link
+                href={buildHref({ acara: '' })}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors"
+              >
+                {formatCategoryLabel(selectedOccasionObj.name)}
+                <X className="w-3 h-3" />
+              </Link>
+            )}
+            {selectedBudget && (
+              <Link
+                href={buildHref({ bujet: '' })}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition-colors"
+              >
+                {selectedBudget}
+                <X className="w-3 h-3" />
+              </Link>
+            )}
+            {searchQuery && (
+              <Link
+                href={buildHref({ q: '' })}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors"
+              >
+                &ldquo;{searchQuery}&rdquo;
+                <X className="w-3 h-3" />
+              </Link>
+            )}
           </div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-100 font-semibold">
             Urutan: {sortLabel}
@@ -267,7 +241,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             <span className="text-4xl block mb-2">🎁</span>
             <h3 className="text-base font-bold text-slate-800">Tidak ada produk yang cocok dengan filter</h3>
             <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-              Coba reset filter atau kamu bisa merakit buket/kado kustom sendiri sesuai bujet yang diinginkan.
+              Coba reset filter atau kamu bisa merakit buket/kado kustom sendiri sesuai keinginan.
             </p>
             <div className="mt-5 flex items-center justify-center gap-3">
               <Link
@@ -319,7 +293,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                             key={po.id}
                             className="text-[10px] font-medium bg-rose-50 text-rose-600 px-2 py-0.5 rounded-full"
                           >
-                            {po.occasion.name}
+                            {formatCategoryLabel(po.occasion.name)}
                           </span>
                         ))}
                       </div>
