@@ -99,7 +99,7 @@ export default function ChatWidget() {
         <section
           role="dialog"
           aria-label="Chat dengan asisten Florist & Hampers"
-          className="flex h-[min(32rem,calc(100dvh-6rem))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-rose-100 bg-white shadow-xl"
+          className="flex h-[min(32rem,calc(100dvh-6rem))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-rose-100 bg-white shadow-xl animate-pop-in"
         >
           <header className="flex items-center justify-between border-b border-rose-100 px-4 py-3">
             <div>
@@ -146,7 +146,11 @@ export default function ChatWidget() {
             {messages.map((m, i) => (
               <div
                 key={i}
-                className={m.role === "user" ? "flex justify-end" : "flex"}
+                className={
+                  m.role === "user"
+                    ? "flex justify-end animate-pop-in"
+                    : "flex animate-pop-in"
+                }
               >
                 <div className="max-w-[85%]">
                   <div
@@ -215,9 +219,15 @@ export default function ChatWidget() {
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? "Tutup chat" : "Buka chat bantuan"}
         aria-expanded={open}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-rose-600 text-white shadow-lg hover:bg-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
+        className={`group flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-tr from-rose-600 to-pink-500 text-white shadow-lg hover:from-rose-700 hover:to-pink-600 hover:scale-110 active:scale-95 transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 ${
+          open ? "" : "animate-soft-halo"
+        }`}
       >
-        {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
+        {open ? (
+          <X className="h-6 w-6 transition-transform duration-200 group-hover:rotate-90" />
+        ) : (
+          <MessageCircle className="h-6 w-6 transition-transform duration-200 group-hover:scale-110" />
+        )}
       </button>
     </div>
   );

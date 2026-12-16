@@ -35,8 +35,8 @@ export default function Navbar() {
         <div className="flex items-center justify-between gap-4 h-[70px]">
           {/* Logo & Brand */}
           <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-            <span className="w-10 h-10 rounded-full bg-gradient-to-tr from-rose-600 to-pink-400 flex items-center justify-center text-white shadow-sm shadow-rose-200 group-hover:scale-105 transition-transform">
-              🌸
+            <span className="w-10 h-10 rounded-full bg-gradient-to-tr from-rose-600 to-pink-400 flex items-center justify-center text-white shadow-sm shadow-rose-200 group-hover:scale-110 group-hover:rotate-12 transition-all duration-300">
+              <span className="inline-block animate-wiggle">🌸</span>
             </span>
             <div className="flex flex-col">
               <span className="font-bold text-base sm:text-lg text-slate-900 tracking-tight leading-none group-hover:text-rose-600 transition-colors">
@@ -78,7 +78,7 @@ export default function Navbar() {
               target="_blank"
               rel="noopener noreferrer"
               title="WhatsApp Admin"
-              className="hidden sm:inline-flex items-center justify-center gap-1.5 h-9 px-3 xl:px-3.5 rounded-full text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 hover:bg-emerald-100 transition-colors"
+              className="hidden sm:inline-flex items-center justify-center gap-1.5 h-9 px-3 xl:px-3.5 rounded-full text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 hover:bg-emerald-100 hover:scale-105 active:scale-95 transition-all"
             >
               <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
               <span className="hidden xl:inline">WhatsApp</span>
@@ -86,7 +86,7 @@ export default function Navbar() {
 
             <Link
               href="/keranjang"
-              className={`relative w-10 h-10 rounded-full flex items-center justify-center border transition-all ${isActive('/keranjang')
+              className={`relative w-10 h-10 rounded-full flex items-center justify-center border hover:scale-105 active:scale-95 transition-all ${isActive('/keranjang')
                 ? 'bg-rose-50 border-rose-300 text-rose-600'
                 : 'bg-slate-50 border-slate-200/70 text-slate-700 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600'
                 }`}
@@ -94,7 +94,7 @@ export default function Navbar() {
             >
               <ShoppingBag className="w-[18px] h-[18px]" />
               {loaded && itemCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-rose-600 text-white text-[10px] font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center shadow-sm ring-2 ring-white">
+                <span className="absolute -top-1 -right-1 bg-rose-600 text-white text-[10px] font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center shadow-sm ring-2 ring-white animate-bounce">
                   {itemCount}
                 </span>
               )}
@@ -118,7 +118,7 @@ export default function Navbar() {
 
       {/* Mobile / Tablet Nav dropdown */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-rose-100 bg-white/98 backdrop-blur-md px-4 pt-3 pb-5 space-y-2 shadow-xl">
+        <div className="lg:hidden border-t border-rose-100 bg-white/98 backdrop-blur-md px-4 pt-3 pb-5 space-y-2 shadow-xl animate-slide-down">
           <Link href="/" onClick={() => setMobileMenuOpen(false)} className={mobileNavClass('/')}>
             <Home className={`w-4 h-4 ${isActive('/') ? 'text-white' : 'text-rose-500'}`} />
             Beranda

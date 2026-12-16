@@ -9,10 +9,10 @@ export default function Footer() {
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <span className="w-8 h-8 rounded-full bg-rose-500 flex items-center justify-center text-white text-base">
-                🌸
+                <span className="inline-block animate-wiggle">🌸</span>
               </span>
               <span className="font-bold text-lg text-white tracking-tight">
-                Florist & Hampers Studio
+                Florist &amp; Hampers Studio
               </span>
             </div>
             <p className="text-sm text-slate-400 leading-relaxed">
