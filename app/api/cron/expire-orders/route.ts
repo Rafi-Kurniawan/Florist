@@ -18,6 +18,7 @@ export async function POST(req: NextRequest) {
     const expiredOrders = await prisma.order.findMany({
       where: {
         payment_status: PaymentStatus.PENDING,
+        fulfillment_status: FulfillmentStatus.WAITING_PAYMENT,
         expires_at: {
           lt: now,
         },

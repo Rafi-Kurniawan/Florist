@@ -1,12 +1,27 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Plus_Jakarta_Sans, Playfair_Display } from 'next/font/google';
 import './globals.css';
 import { CartProvider } from '@/lib/cart';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import ChatWidget from '@/components/ChatWidget';
+import ScrollProgressBar from '@/components/ScrollProgressBar';
+import PageTransition from '@/components/PageTransition';
 
-const inter = Inter({ subsets: ['latin'] });
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-sans',
+  display: 'swap',
+});
+
+const playfairDisplay = Playfair_Display({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-display',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'Florist & Hampers Studio — Rakit Sendiri, Harga Jelas, Tiba Tepat Waktu',
@@ -28,11 +43,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id">
-      <body className={`${inter.className} antialiased min-h-screen flex flex-col`}>
+    <html lang="id" className={`${plusJakartaSans.variable} ${playfairDisplay.variable}`}>
+      <body className="font-sans antialiased min-h-screen flex flex-col">
         <CartProvider>
+          <ScrollProgressBar />
           <Navbar />
-          <main className="flex-1">{children}</main>
+          <main className="flex-1">
+            <PageTransition>{children}</PageTransition>
+          </main>
           <Footer />
           <ChatWidget />
         </CartProvider>

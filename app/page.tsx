@@ -43,19 +43,29 @@ export default async function HomePage() {
       {/* Hero Section */}
       <div>
         <section className="relative overflow-hidden bg-gradient-to-b from-rose-100/70 via-pink-50/40 to-transparent py-16 sm:py-24 border-b border-rose-100/50">
+          {/* Subtle Bouquet Photo Background */}
+          <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 overflow-hidden">
+            <img
+              src="/images/hero-bouquet-bg.jpg"
+              alt=""
+              className="w-full h-full object-cover object-center opacity-45 sm:opacity-55 animate-ken-burns"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-rose-50/60 via-white/45 to-rose-50/75" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.72)_0%,rgba(255,241,242,0.18)_65%,rgba(255,228,230,0.3)_100%)]" />
+          </div>
           <HeroDecorations />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-100/90 border border-rose-200 text-rose-700 text-xs sm:text-sm font-semibold mb-6 shadow-sm animate-fade-up">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/85 backdrop-blur-xs border border-rose-200/90 text-rose-700 text-xs sm:text-sm font-semibold mb-6 shadow-sm animate-fade-up hover:scale-105 transition-transform">
               <Sparkles className="w-4 h-4 text-rose-500 animate-pulse" />
               Toko Kado, Buket &amp; Hampers Custom Terpercaya
             </div>
 
             <h1
-              className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-tight sm:leading-none max-w-4xl mx-auto animate-fade-up"
+              className="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold text-slate-900 tracking-normal leading-[1.18] max-w-4xl mx-auto animate-fade-up"
               style={{ animationDelay: '100ms' }}
             >
               &ldquo;Rakit sendiri,{' '}
-              <span className="bg-gradient-to-r from-rose-600 via-pink-500 to-rose-600 bg-[length:200%_auto] bg-clip-text text-transparent animate-gradient-x">
+              <span className="italic bg-gradient-to-r from-rose-600 via-pink-500 to-rose-600 bg-[length:200%_auto] bg-clip-text text-transparent animate-gradient-x">
                 harga jelas
               </span>
               , tiba tepat waktu.&rdquo;
@@ -74,7 +84,7 @@ export default async function HomePage() {
             >
               <Link
                 href="/rakit"
-                className="btn-sheen group w-full sm:w-auto px-8 py-3.5 rounded-full text-base font-bold text-white bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-700 hover:to-pink-600 shadow-lg shadow-rose-500/25 hover:shadow-xl hover:shadow-rose-500/30 transition-all duration-300 hover:scale-105 active:scale-95 inline-flex items-center justify-center gap-2"
+                className="btn-sheen animate-soft-halo group w-full sm:w-auto px-8 py-3.5 rounded-full text-base font-bold text-white bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-700 hover:to-pink-600 shadow-lg shadow-rose-500/25 hover:shadow-xl hover:shadow-rose-500/35 transition-all duration-300 hover:scale-105 active:scale-95 inline-flex items-center justify-center gap-2"
               >
                 <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform" />
                 Mulai Rakit Kadomu
@@ -122,7 +132,7 @@ export default async function HomePage() {
             <ScrollReveal key={occ.id} delay={idx * 90}>
               <Link
                 href={`/katalog?acara=${occ.slug}`}
-                className="group relative h-full p-6 rounded-2xl bg-white border border-rose-100 hover:border-rose-300 shadow-sm hover:shadow-lg hover:shadow-rose-500/10 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between"
+                className="card-shimmer group relative h-full p-6 rounded-2xl bg-white border border-rose-100 hover:border-rose-300 shadow-sm hover:shadow-xl hover:shadow-rose-500/15 hover:-translate-y-2 transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
                   <span className="text-3xl mb-3 inline-block transition-transform duration-300 group-hover:scale-125 group-hover:-rotate-6">
@@ -166,7 +176,7 @@ export default async function HomePage() {
                 <ScrollReveal key={br.id} delay={idx * 70} direction="scale">
                   <Link
                     href={`/katalog?bujet=${encodeURIComponent(br.label)}`}
-                    className="block p-3.5 rounded-xl bg-white text-center border border-rose-100/70 hover:border-rose-400 hover:bg-rose-50/30 hover:-translate-y-1 hover:shadow-md hover:shadow-rose-500/10 transition-all duration-300 shadow-xs"
+                    className="card-shimmer block p-3.5 rounded-xl bg-white text-center border border-rose-100/70 hover:border-rose-400 hover:bg-rose-50/40 hover:-translate-y-1.5 hover:scale-[1.02] hover:shadow-lg hover:shadow-rose-500/15 transition-all duration-300 shadow-xs"
                   >
                     <span className="text-xs text-slate-500 block">Rentang</span>
                     <span className="text-sm font-bold text-slate-800">{br.label}</span>
@@ -197,13 +207,13 @@ export default async function HomePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {featuredProducts.map((p, idx) => (
             <ScrollReveal key={p.id} delay={(idx % 3) * 90}>
-              <div className="group h-full bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs hover:shadow-xl hover:shadow-rose-500/10 hover:border-rose-200 hover:-translate-y-1.5 transition-all duration-300 flex flex-col">
+              <div className="card-shimmer group h-full bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs hover:shadow-2xl hover:shadow-rose-500/15 hover:border-rose-200 hover:-translate-y-2 transition-all duration-300 flex flex-col">
                 <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
                   {p.images && p.images[0] ? (
                     <img
                       src={p.images[0]}
                       alt={p.name}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ease-out"
+                      className="w-full h-full object-cover group-hover:scale-110 group-hover:rotate-[1deg] transition-transform duration-500 ease-out"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-4xl">🌸</div>
@@ -242,7 +252,7 @@ export default async function HomePage() {
                   </div>
 
                   <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-base font-extrabold text-rose-600">
+                    <span className="text-base font-extrabold text-rose-600 group-hover:scale-105 transition-transform origin-left">
                       {formatRupiah(p.price)}
                     </span>
                     <Link

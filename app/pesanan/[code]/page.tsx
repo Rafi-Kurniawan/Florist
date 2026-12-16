@@ -4,6 +4,7 @@ import { useEffect, useState, Suspense } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { formatRupiah } from '@/lib/pricing';
 import { FULFILLMENT_LABELS, PAYMENT_LABELS } from '@/lib/orders';
+import { getPaymentMethodConfig, getPaymentMethodLabel } from '@/lib/payments/methods';
 import {
   CheckCircle2,
   Clock,
@@ -18,6 +19,8 @@ import {
   Calendar,
   Heart,
   ArrowRight,
+  Wallet,
+  Banknote,
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -34,6 +37,8 @@ function OrderStatusContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [copiedAccount, setCopiedAccount] = useState(false);
+  const [copiedAmount, setCopiedAmount] = useState(false);
 
   useEffect(() => {
     async function fetchOrder() {
@@ -67,6 +72,18 @@ function OrderStatusContent() {
     navigator.clipboard.writeText(order.code);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleCopyAccount = (accountNumber: string) => {
+    navigator.clipboard.writeText(accountNumber);
+    setCopiedAccount(true);
+    setTimeout(() => setCopiedAccount(false), 2000);
+  };
+
+  const handleCopyAmount = (amount: number) => {
+    navigator.clipboard.writeText(String(amount));
+    setCopiedAmount(true);
+    setTimeout(() => setCopiedAmount(false), 2000);
   };
 
   if (loading) {
@@ -108,9 +125,16 @@ function OrderStatusContent() {
   const currentStepIdx = fulfillmentSteps.findIndex((s) => s.key === order.fulfillment_status);
   const isCancelled = order.fulfillment_status === 'CANCELLED';
 
+  const paymentConfig = getPaymentMethodConfig(order.payment_method);
+  const paymentMethodLabel = getPaymentMethodLabel(order.payment_method, order.payment_provider);
+  const isCod = order.payment_method === 'COD' || order.payment_provider === 'COD';
+
   const waNumber = support?.admin_whatsapp || '6281234567890';
   const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(
     `Halo Admin, saya ingin menanyakan status pesanan kado dengan kode: ${order.code}`
+  )}`;
+  const waConfirmPaymentUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(
+    `Halo Admin, saya sudah melakukan pembayaran untuk pesanan ${order.code}\nMetode: ${paymentMethodLabel}\nTotal: ${formatRupiah(order.total)}\nMohon bantuannya untuk verifikasi ya.`
   )}`;
 
   return (
@@ -153,6 +177,12 @@ function OrderStatusContent() {
               {FULFILLMENT_LABELS[order.fulfillment_status as keyof typeof FULFILLMENT_LABELS] ||
                 order.fulfillment_status}
             </span>
+
+            {(order.payment_method || order.payment_provider) && (
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                {paymentMethodLabel}
+              </span>
+            )}
           </div>
         </div>
 
@@ -211,6 +241,109 @@ function OrderStatusContent() {
           </div>
         )}
       </div>
+
+      {/* Payment Instructions / COD Info */}
+      {!isCancelled && order.payment_status === 'PENDING' && (
+        isCod ? (
+          <div className="bg-emerald-50/70 p-6 rounded-2xl border border-emerald-200 space-y-3">
+            <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm">
+              <Banknote className="w-5 h-5 text-emerald-600 shrink-0" />
+              Pembayaran COD (Bayar di Tempat)
+            </div>
+            <p className="text-xs text-emerald-900 leading-relaxed">
+              Pesanan Anda sudah masuk antrean toko dan akan dipersiapkan untuk tanggal kirim{' '}
+              <strong>{order.delivery_date}</strong>. Silakan siapkan uang tunai sebesar{' '}
+              <strong>{formatRupiah(order.total)}</strong> saat kurir tiba di alamat tujuan.
+            </p>
+          </div>
+        ) : (
+          <div className="bg-white p-6 rounded-2xl border-2 border-rose-200 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-100 pb-3">
+              <div className="flex items-center gap-2">
+                <Wallet className="w-5 h-5 text-rose-600" />
+                <h2 className="font-bold text-base text-slate-900">
+                  Instruksi Pembayaran — {paymentMethodLabel}
+                </h2>
+              </div>
+              {order.expires_at && (
+                <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
+                  Batas bayar: {new Date(order.expires_at).toLocaleString('id-ID')}
+                </span>
+              )}
+            </div>
+
+            {paymentConfig?.accountNumber && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    Nomor Rekening / Tujuan
+                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-bold text-base text-slate-900">
+                      {paymentConfig.accountNumber}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyAccount(paymentConfig.accountNumber!)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-rose-600 hover:bg-rose-50"
+                    >
+                      {copiedAccount ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedAccount ? 'Disalin' : 'Salin'}
+                    </button>
+                  </div>
+                  {paymentConfig.accountName && (
+                    <span className="text-[11px] text-slate-500 block">
+                      a.n. <strong className="text-slate-700">{paymentConfig.accountName}</strong>
+                    </span>
+                  )}
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    Total yang Harus Dibayar
+                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-black text-lg text-rose-600">
+                      {formatRupiah(order.total)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyAmount(order.total)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-rose-600 hover:bg-rose-50"
+                    >
+                      {copiedAmount ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedAmount ? 'Disalin' : 'Salin'}
+                    </button>
+                  </div>
+                  <span className="text-[11px] text-slate-500 block">
+                    Cantumkan kode <strong>{order.code}</strong> di catatan transfer
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {paymentConfig?.instructions && paymentConfig.instructions.length > 0 && (
+              <ol className="list-decimal list-inside space-y-1.5 text-xs text-slate-600">
+                {paymentConfig.instructions.map((step, idx) => (
+                  <li key={idx}>{step}</li>
+                ))}
+              </ol>
+            )}
+
+            <div className="pt-1">
+              <Link
+                href={waConfirmPaymentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition-colors"
+              >
+                <MessageCircle className="w-4 h-4" />
+                Konfirmasi Pembayaran via WhatsApp
+              </Link>
+            </div>
+          </div>
+        )
+      )}
 
       {/* Recipient & Schedule Details */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

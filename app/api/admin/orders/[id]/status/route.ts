@@ -50,6 +50,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       }
 
       updates.payment_status = payment_status;
+      if (payment_status === PaymentStatus.PAID && !order.paid_at) {
+        updates.paid_at = new Date();
+      }
       historyEntries.push({
         order_id: order.id,
         field: 'payment',
@@ -65,11 +68,19 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
         await tx.orderStatusHistory.create({ data: h });
       }
 
+      if (payment_status === PaymentStatus.PAID) {
+        await tx.payment.updateMany({
+          where: { order_id: order.id, status: 'PENDING' },
+          data: { status: 'PAID', settled_at: new Date() },
+        });
+      }
+
       return await tx.order.update({
         where: { id: order.id },
         data: updates,
         include: {
           items: { include: { components: true } },
+          payments: { orderBy: { created_at: 'desc' } },
           status_history: true,
         },
       });

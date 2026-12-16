@@ -10,10 +10,10 @@ interface ScrollRevealProps {
 }
 
 const HIDDEN_TRANSFORM: Record<NonNullable<ScrollRevealProps['direction']>, string> = {
-  up: 'opacity-0 translate-y-7',
-  left: 'opacity-0 -translate-x-7',
-  right: 'opacity-0 translate-x-7',
-  scale: 'opacity-0 scale-95',
+  up: 'opacity-0 translate-y-8 blur-[3px]',
+  left: 'opacity-0 -translate-x-8 blur-[3px]',
+  right: 'opacity-0 translate-x-8 blur-[3px]',
+  scale: 'opacity-0 scale-95 blur-[3px]',
 };
 
 export default function ScrollReveal({
@@ -59,8 +59,8 @@ export default function ScrollReveal({
     <div
       ref={ref}
       style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-all duration-700 ease-out will-change-transform ${
-        visible ? 'opacity-100 translate-y-0 translate-x-0 scale-100' : HIDDEN_TRANSFORM[direction]
+      className={`transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+        visible ? 'opacity-100 translate-y-0 translate-x-0 scale-100 blur-0' : HIDDEN_TRANSFORM[direction]
       } ${className}`}
     >
       {children}

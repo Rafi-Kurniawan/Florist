@@ -11,16 +11,27 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Email dan password wajib diisi' }, { status: 400 });
     }
 
+    const normalizedEmail = email.toLowerCase().trim();
     const admin = await prisma.adminUser.findUnique({
-      where: { email: email.toLowerCase().trim() },
+      where: { email: normalizedEmail },
     });
 
     if (!admin || !admin.is_active) {
+      if (process.env.NODE_ENV !== 'production') {
+        console.warn('[Admin Login 401] Email tidak ditemukan atau nonaktif:', normalizedEmail);
+      }
       return NextResponse.json({ error: 'Email atau password salah' }, { status: 401 });
     }
 
     const isMatch = await bcrypt.compare(password, admin.password_hash);
     if (!isMatch) {
+      if (process.env.NODE_ENV !== 'production') {
+        console.warn(
+          '[Admin Login 401] Password tidak cocok untuk:',
+          normalizedEmail,
+          `(panjang karakter: ${password.length})`
+        );
+      }
       return NextResponse.json({ error: 'Email atau password salah' }, { status: 401 });
     }
 

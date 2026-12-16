@@ -11,7 +11,7 @@ export default function Footer() {
               <span className="w-8 h-8 rounded-full bg-rose-500 flex items-center justify-center text-white text-base">
                 <span className="inline-block animate-wiggle">🌸</span>
               </span>
-              <span className="font-bold text-lg text-white tracking-tight">
+              <span className="font-serif font-bold text-lg text-white tracking-tight">
                 Florist &amp; Hampers Studio
               </span>
             </div>
@@ -30,23 +30,23 @@ export default function Footer() {
             </h3>
             <ul className="space-y-2 text-sm">
               <li>
-                <Link href="/katalog" className="hover:text-rose-400 transition-colors">
+                <Link href="/katalog" className="inline-block hover:text-rose-400 hover:translate-x-1 transition-all">
                   Katalog Siap Beli
                 </Link>
               </li>
               <li>
-                <Link href="/rakit" className="hover:text-rose-400 transition-colors">
+                <Link href="/rakit" className="inline-block hover:text-rose-400 hover:translate-x-1 transition-all">
                   Perakit Kado Custom
                 </Link>
               </li>
               <li>
-                <Link href="/lacak" className="hover:text-rose-400 transition-colors">
+                <Link href="/lacak" className="inline-block hover:text-rose-400 hover:translate-x-1 transition-all">
                   Lacak Pesanan
                 </Link>
               </li>
               <li>
-                <Link href="/bantuan" className="hover:text-rose-400 transition-colors">
-                  Pusat Bantuan & Kontak
+                <Link href="/bantuan" className="inline-block hover:text-rose-400 hover:translate-x-1 transition-all">
+                  Pusat Bantuan &amp; Kontak
                 </Link>
               </li>
             </ul>

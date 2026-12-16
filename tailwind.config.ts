@@ -8,6 +8,11 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        serif: ['var(--font-display)', 'Georgia', 'serif'],
+        display: ['var(--font-display)', 'Georgia', 'serif'],
+      },
       colors: {
         primary: {
           50: '#fdf2f4',
@@ -61,6 +66,18 @@ const config: Config = {
           '0%': { transform: 'translateX(0%)' },
           '100%': { transform: 'translateX(-50%)' },
         },
+        'ken-burns': {
+          '0%': { transform: 'scale(1.01) translate3d(0, 0, 0)' },
+          '100%': { transform: 'scale(1.08) translate3d(0, -8px, 0)' },
+        },
+        twinkle: {
+          '0%, 100%': { opacity: '0.2', transform: 'scale(0.75) rotate(0deg)' },
+          '50%': { opacity: '0.95', transform: 'scale(1.2) rotate(22deg)' },
+        },
+        'page-enter': {
+          '0%': { opacity: '0', transform: 'translateY(10px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
       },
       animation: {
         float: 'float 4.5s ease-in-out infinite',
@@ -73,6 +90,9 @@ const config: Config = {
         'gradient-x': 'gradient-x 4s ease infinite',
         wiggle: 'wiggle 2.2s ease-in-out infinite',
         marquee: 'marquee 28s linear infinite',
+        'ken-burns': 'ken-burns 16s ease-in-out infinite alternate',
+        twinkle: 'twinkle 3.2s ease-in-out infinite',
+        'page-enter': 'page-enter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both',
       },
     },
   },

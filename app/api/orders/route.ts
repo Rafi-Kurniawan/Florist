@@ -4,6 +4,7 @@ import { generateOrderCode, generateAccessToken } from '@/lib/orders';
 import { calculateOrderPrice, validateUnitCapacity, OrderItemInput } from '@/lib/pricing';
 import { reserveDeliverySlot, reserveComponentStock, reserveProductStock } from '@/lib/inventory';
 import { midtransProvider } from '@/lib/payments/midtrans';
+import { PAYMENT_METHOD_CODES, getPaymentMethodConfig } from '@/lib/payments/methods';
 import { track } from '@/lib/analytics';
 import { getUserSession } from '@/lib/user-auth';
 import { z } from 'zod';
@@ -20,6 +21,7 @@ const orderCreateSchema = z.object({
   delivery_notes: z.string().optional(),
   delivery_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal harus YYYY-MM-DD'),
   card_message: z.string().optional(),
+  payment_method: z.enum(PAYMENT_METHOD_CODES).optional().default('MIDTRANS'),
   items: z.array(
     z.discriminatedUnion('type', [
       z.object({
@@ -103,9 +105,17 @@ export async function POST(req: NextRequest) {
     }
 
     // 4. Hitung TTL reservasi (default 60 menit dari Setting)
+    const paymentMethodConfig = getPaymentMethodConfig(data.payment_method) || getPaymentMethodConfig('MIDTRANS')!;
+    const isCod = paymentMethodConfig.code === 'COD';
     const ttlSetting = await prisma.setting.findUnique({ where: { key: 'reservation_ttl_minutes' } });
     const ttlMinutes = ttlSetting ? parseInt(ttlSetting.value, 10) : 60;
-    const expiresAt = new Date(Date.now() + ttlMinutes * 60 * 1000);
+    const expiresAt = isCod
+      ? new Date(new Date(`${data.delivery_date}T23:59:59+07:00`).getTime() + 7 * 24 * 60 * 60 * 1000)
+      : new Date(Date.now() + ttlMinutes * 60 * 1000);
+    const initialFulfillmentStatus = isCod ? FulfillmentStatus.NEW : FulfillmentStatus.WAITING_PAYMENT;
+    const initialHistoryNote = isCod
+      ? 'Pesanan COD dibuat oleh pembeli (bayar saat diterima)'
+      : `Pesanan dibuat oleh pembeli (${paymentMethodConfig.label})`;
 
     // 5. Verifikasi komponen & produk dan siapkan input harga
     const orderItemsCalculated: OrderItemInput[] = [];
@@ -246,7 +256,7 @@ export async function POST(req: NextRequest) {
           access_token: accessToken,
           source: OrderSource.WEB,
           payment_status: PaymentStatus.PENDING,
-          fulfillment_status: FulfillmentStatus.WAITING_PAYMENT,
+          fulfillment_status: initialFulfillmentStatus,
           userId: sessionUser.id,
           buyer_name: data.buyer_name,
           buyer_phone: data.buyer_phone,
@@ -290,9 +300,9 @@ export async function POST(req: NextRequest) {
             create: {
               field: 'fulfillment',
               from_status: '',
-              to_status: FulfillmentStatus.WAITING_PAYMENT,
+              to_status: initialFulfillmentStatus,
               actor: 'SYSTEM',
-              note: 'Pesanan dibuat oleh pembeli',
+              note: initialHistoryNote,
             },
           },
         },
@@ -301,52 +311,77 @@ export async function POST(req: NextRequest) {
       return createdOrder;
     });
 
-    // 7. Buat transaksi Snap Midtrans
-    const itemDetails = pricing.items.map((item, idx) => ({
-      id: `item-${idx + 1}`,
-      name: item.name.slice(0, 50),
-      price: item.type === 'CUSTOM' ? item.lineTotal : item.unitPrice,
-      quantity: item.type === 'CUSTOM' ? 1 : item.qty,
-    }));
+    // 7. Buat transaksi pembayaran sesuai metode yang dipilih
+    let snapToken: string | null = null;
+    let redirectUrl: string | null = null;
 
-    if (pricing.shippingFee > 0) {
-      itemDetails.push({
-        id: 'shipping-fee',
-        name: `Ongkos Kirim (${zone.name})`.slice(0, 50),
-        price: pricing.shippingFee,
-        quantity: 1,
+    if (paymentMethodConfig.provider === 'MIDTRANS') {
+      const itemDetails = pricing.items.map((item, idx) => ({
+        id: `item-${idx + 1}`,
+        name: item.name.slice(0, 50),
+        price: item.type === 'CUSTOM' ? item.lineTotal : item.unitPrice,
+        quantity: item.type === 'CUSTOM' ? 1 : item.qty,
+      }));
+
+      if (pricing.shippingFee > 0) {
+        itemDetails.push({
+          id: 'shipping-fee',
+          name: `Ongkos Kirim (${zone.name})`.slice(0, 50),
+          price: pricing.shippingFee,
+          quantity: 1,
+        });
+      }
+
+      const paymentResult = await midtransProvider.createTransaction({
+        orderCode: newOrder.code,
+        grossAmount: newOrder.total,
+        buyerName: newOrder.buyer_name,
+        buyerEmail: newOrder.buyer_email,
+        buyerPhone: newOrder.buyer_phone,
+        itemDetails,
+      });
+
+      snapToken = paymentResult.token ?? null;
+      redirectUrl = paymentResult.redirectUrl ?? null;
+
+      await prisma.payment.create({
+        data: {
+          order_id: newOrder.id,
+          provider: 'MIDTRANS',
+          provider_ref: paymentResult.providerRef,
+          method: 'MIDTRANS',
+          amount: newOrder.total,
+          status: 'PENDING',
+        },
+      });
+    } else {
+      await prisma.payment.create({
+        data: {
+          order_id: newOrder.id,
+          provider: paymentMethodConfig.provider,
+          provider_ref: `${paymentMethodConfig.code}-${newOrder.code}`,
+          method: paymentMethodConfig.code,
+          amount: newOrder.total,
+          status: 'PENDING',
+        },
       });
     }
 
-    const paymentResult = await midtransProvider.createTransaction({
-      orderCode: newOrder.code,
-      grossAmount: newOrder.total,
-      buyerName: newOrder.buyer_name,
-      buyerEmail: newOrder.buyer_email,
-      buyerPhone: newOrder.buyer_phone,
-      itemDetails,
-    });
-
-    // Simpan referensi payment
-    await prisma.payment.create({
-      data: {
-        order_id: newOrder.id,
-        provider: 'MIDTRANS',
-        provider_ref: paymentResult.providerRef,
-        amount: newOrder.total,
-        status: 'PENDING',
-      },
-    });
-
     // Catat analytics event
-    await track('payment_started', { order_code: newOrder.code, total: newOrder.total });
+    await track('payment_started', {
+      order_code: newOrder.code,
+      total: newOrder.total,
+      payment_method: paymentMethodConfig.code,
+    });
 
     return NextResponse.json({
       success: true,
       orderCode: newOrder.code,
       accessToken: newOrder.access_token,
-      snapToken: paymentResult.token,
-      redirectUrl: paymentResult.redirectUrl,
+      paymentMethod: paymentMethodConfig.code,
+      paymentProvider: paymentMethodConfig.provider,
+      snapToken,
+      redirectUrl,
       total: newOrder.total,
       expiresAt: newOrder.expires_at,
     });

@@ -16,6 +16,12 @@ body {
   flex-direction: column;
 }
 
+h1,
+h2 {
+  font-family: var(--font-display), Georgia, serif;
+  letter-spacing: -0.01em;
+}
+
 /* Custom scrollbars and styling */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
@@ -105,6 +111,32 @@ html {
 
 .animate-soft-halo {
   animation: soft-halo 2.8s ease-in-out infinite;
+}
+
+/* Soft diagonal shimmer sweep on interactive cards */
+.card-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-shimmer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 75%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 20;
+}
+
+.card-shimmer:hover::before {
+  transform: translateX(120%);
 }
 
 /* Respect accessibility preference for reduced motion */

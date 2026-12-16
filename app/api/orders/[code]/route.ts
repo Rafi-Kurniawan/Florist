@@ -21,6 +21,9 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
             components: true,
           },
         },
+        payments: {
+          orderBy: { created_at: 'desc' },
+        },
         status_history: {
           orderBy: { created_at: 'asc' },
         },
@@ -40,8 +43,12 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
     }
 
     // Lazy expiry check sesuai PRD Bagian 10:
-    // Jika status masih WAITING_PAYMENT dan sekarang sudah melewati expires_at -> update EXPIRED dan lepas stok
-    if (order.payment_status === PaymentStatus.PENDING && new Date() > order.expires_at) {
+    // Hanya untuk pesanan WAITING_PAYMENT (bukan COD yang langsung berstatus NEW)
+    if (
+      order.payment_status === PaymentStatus.PENDING &&
+      order.fulfillment_status === FulfillmentStatus.WAITING_PAYMENT &&
+      new Date() > order.expires_at
+    ) {
       await releaseOrderInventory(order.id, 'EXPIRED');
       await prisma.order.update({
         where: { id: order.id },
@@ -58,10 +65,14 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
     const waSetting = await prisma.setting.findUnique({ where: { key: 'admin_whatsapp' } });
     const storeNameSetting = await prisma.setting.findUnique({ where: { key: 'store_name' } });
 
+    const latestPayment = order.payments[0] || null;
+
     return NextResponse.json({
       order: {
         code: order.code,
         payment_status: order.payment_status,
+        payment_method: latestPayment?.method || null,
+        payment_provider: latestPayment?.provider || null,
         fulfillment_status: order.fulfillment_status,
         buyer_name: order.buyer_name,
         buyer_phone: order.buyer_phone,

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { formatRupiah } from '@/lib/pricing';
 import { FULFILLMENT_LABELS, PAYMENT_LABELS } from '@/lib/orders';
+import { getPaymentMethodLabel } from '@/lib/payments/methods';
 import {
   ArrowLeft,
   Copy,
@@ -93,6 +94,42 @@ export default function AdminOrderDetailPage() {
     }
   };
 
+  const handleConfirmPayment = async () => {
+    if (!order) return;
+    const ok = window.confirm(
+      'Konfirmasi bahwa pembayaran untuk pesanan ini sudah diterima (LUNAS)?'
+    );
+    if (!ok) return;
+
+    setStatusUpdating(true);
+    try {
+      const payload: Record<string, string> = {
+        payment_status: 'PAID',
+        note: 'Pembayaran dikonfirmasi lunas oleh admin',
+      };
+      if (order.fulfillment_status === 'WAITING_PAYMENT') {
+        payload.fulfillment_status = 'NEW';
+      }
+
+      const res = await fetch(`/api/admin/orders/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.ok) {
+        await loadOrder();
+      } else {
+        const d = await res.json();
+        alert(d.error || 'Gagal mengonfirmasi pembayaran');
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setStatusUpdating(false);
+    }
+  };
+
   const handleCancelOrder = async () => {
     const confirm = window.confirm(
       'Apakah Anda yakin ingin membatalkan pesanan ini? Stok produk dan slot kuota tanggal pengiriman akan dikembalikan ke inventaris.'
@@ -158,6 +195,8 @@ export default function AdminOrderDetailPage() {
 
   const isCancelled = order.fulfillment_status === 'CANCELLED';
   const isDone = order.fulfillment_status === 'DONE';
+  const latestPayment = order.payments?.[0] || null;
+  const paymentMethodLabel = getPaymentMethodLabel(latestPayment?.method, latestPayment?.provider);
 
   return (
     <div className="space-y-6 max-w-5xl">
@@ -189,6 +228,15 @@ export default function AdminOrderDetailPage() {
 
         {/* Status controls */}
         <div className="flex flex-wrap items-center gap-2">
+          {!isCancelled && order.payment_status === 'PENDING' && (
+            <button
+              onClick={handleConfirmPayment}
+              disabled={statusUpdating}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
+            >
+              Konfirmasi Lunas ✓
+            </button>
+          )}
           {!isCancelled && !isDone && (
             <>
               {order.fulfillment_status === 'NEW' && (
@@ -355,8 +403,22 @@ export default function AdminOrderDetailPage() {
               <span className="font-bold text-slate-900">{order.delivery_date}</span>
             </div>
             <div className="flex justify-between">
+              <span className="text-slate-400">Metode Bayar:</span>
+              <span className="font-semibold text-slate-800 text-right">{paymentMethodLabel}</span>
+            </div>
+            <div className="flex justify-between">
               <span className="text-slate-400">Status Bayar:</span>
-              <span className="font-bold text-emerald-600">{order.payment_status}</span>
+              <span
+                className={`font-bold ${
+                  order.payment_status === 'PAID'
+                    ? 'text-emerald-600'
+                    : order.payment_status === 'PENDING'
+                    ? 'text-amber-600'
+                    : 'text-rose-600'
+                }`}
+              >
+                {PAYMENT_LABELS[order.payment_status as keyof typeof PAYMENT_LABELS] || order.payment_status}
+              </span>
             </div>
           </div>
         </div>

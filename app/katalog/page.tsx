@@ -172,7 +172,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
             <SlidersHorizontal className="w-4 h-4 text-rose-500" />
-            Cari &amp; Filter Hadiah
+            Temukan Buket &amp; Kado
           </div>
 
           {hasActiveFilter && (
@@ -262,13 +262,13 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {products.map((p, idx) => (
               <ScrollReveal key={p.id} delay={(idx % 6) * 70}>
-                <div className="group h-full bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs hover:shadow-xl hover:shadow-rose-500/10 hover:border-rose-200 hover:-translate-y-1.5 transition-all duration-300 flex flex-col">
+                <div className="card-shimmer group h-full bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs hover:shadow-2xl hover:shadow-rose-500/15 hover:border-rose-200 hover:-translate-y-2 transition-all duration-300 flex flex-col">
                   <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
                     {p.images && p.images[0] ? (
                       <img
                         src={p.images[0]}
                         alt={p.name}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ease-out"
+                        className="w-full h-full object-cover group-hover:scale-110 group-hover:rotate-[1deg] transition-transform duration-500 ease-out"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-4xl">🌸</div>
@@ -309,7 +309,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                     <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
                       <div>
                         <span className="text-[10px] text-slate-400 block">Harga Pas</span>
-                        <span className="text-base font-extrabold text-rose-600">
+                        <span className="text-base font-extrabold text-rose-600 inline-block group-hover:scale-105 transition-transform origin-left">
                           {formatRupiah(p.price)}
                         </span>
                       </div>

@@ -4,7 +4,27 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/lib/cart';
 import { formatRupiah } from '@/lib/pricing';
-import { Calendar, MapPin, User, Phone, Mail, ShieldCheck, AlertCircle, Sparkles, Check, ArrowLeft } from 'lucide-react';
+import {
+  PAYMENT_METHODS,
+  PaymentMethodCode,
+  getPaymentMethodConfig,
+} from '@/lib/payments/methods';
+import {
+  Calendar,
+  MapPin,
+  User,
+  Phone,
+  Mail,
+  ShieldCheck,
+  AlertCircle,
+  Sparkles,
+  Check,
+  ArrowLeft,
+  Wallet,
+  Landmark,
+  Banknote,
+  CreditCard,
+} from 'lucide-react';
 import Link from 'next/link';
 import Script from 'next/script';
 
@@ -23,6 +43,7 @@ export default function CheckoutPage() {
   const [zoneId, setZoneId] = useState('');
   const [deliveryDate, setDeliveryDate] = useState('');
   const [cardMessage, setCardMessage] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodCode>('COD');
   const cardPrefilledRef = useRef(false);
   const profilePrefilledRef = useRef(false);
 
@@ -130,6 +151,11 @@ export default function CheckoutPage() {
   const selectedZone = zones.find((z) => z.id === zoneId);
   const shippingFee = selectedZone ? selectedZone.fee : 0;
   const grandTotal = subtotal + shippingFee;
+  const selectedPayment = getPaymentMethodConfig(paymentMethod) || PAYMENT_METHODS[0];
+  const bankMethods = PAYMENT_METHODS.filter((m) => m.provider === 'BANK_TRANSFER');
+  const ewalletMethods = PAYMENT_METHODS.filter((m) => m.provider === 'E_WALLET');
+  const codMethod = PAYMENT_METHODS.find((m) => m.code === 'COD')!;
+  const midtransMethod = PAYMENT_METHODS.find((m) => m.code === 'MIDTRANS')!;
 
   const selectedDayRecord = deliveryData?.deliveryDays?.find((d: any) => d.date === deliveryDate);
   const dayCapacity = selectedDayRecord ? selectedDayRecord.capacity : (deliveryData?.defaultCapacity ?? 10);
@@ -231,6 +257,7 @@ export default function CheckoutPage() {
           delivery_notes: deliveryNotes.trim() || undefined,
           delivery_date: deliveryDate,
           card_message: cardMessage.trim() || undefined,
+          payment_method: paymentMethod,
           items: apiItems,
         }),
       });
@@ -250,9 +277,14 @@ export default function CheckoutPage() {
       // Success order creation!
       clearCart();
 
-      // Check if Midtrans Snap is loaded on window
+      // Check if Midtrans Snap should be opened
       const snap = (window as any).snap;
-      if (snap && data.snapToken && !data.snapToken.startsWith('snap-fallback')) {
+      if (
+        paymentMethod === 'MIDTRANS' &&
+        snap &&
+        data.snapToken &&
+        !data.snapToken.startsWith('snap-fallback')
+      ) {
         snap.pay(data.snapToken, {
           onSuccess: () => {
             router.push(`/pesanan/${data.orderCode}?t=${data.accessToken}`);
@@ -559,6 +591,155 @@ export default function CheckoutPage() {
               </div>
             </div>
           </div>
+
+          {/* Section 4: Metode Pembayaran */}
+          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-5">
+            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
+              <Wallet className="w-4 h-4 text-rose-500" />
+              4. Metode Pembayaran *
+            </h2>
+
+            {/* Group 1: COD */}
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <Banknote className="w-3.5 h-3.5 text-emerald-600" />
+                Bayar di Tempat (COD)
+              </p>
+              <button
+                type="button"
+                onClick={() => setPaymentMethod(codMethod.code)}
+                className={`w-full text-left p-3.5 rounded-xl border transition-all flex items-center justify-between gap-3 ${
+                  paymentMethod === codMethod.code
+                    ? 'border-rose-500 bg-rose-50/70 ring-2 ring-rose-100'
+                    : 'border-slate-200 hover:border-rose-200 hover:bg-slate-50'
+                }`}
+              >
+                <div>
+                  <span className="font-bold text-sm text-slate-900 block">{codMethod.label}</span>
+                  <span className="text-xs text-slate-500">{codMethod.description}</span>
+                </div>
+                <span
+                  className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                    paymentMethod === codMethod.code
+                      ? 'border-rose-600 bg-rose-600 text-white'
+                      : 'border-slate-300'
+                  }`}
+                >
+                  {paymentMethod === codMethod.code && <Check className="w-3 h-3" />}
+                </span>
+              </button>
+            </div>
+
+            {/* Group 2: Transfer Bank */}
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <Landmark className="w-3.5 h-3.5 text-blue-600" />
+                Transfer Bank
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {bankMethods.map((method) => {
+                  const active = paymentMethod === method.code;
+                  return (
+                    <button
+                      key={method.code}
+                      type="button"
+                      onClick={() => setPaymentMethod(method.code)}
+                      className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
+                        active
+                          ? 'border-rose-500 bg-rose-50/70 ring-2 ring-rose-100'
+                          : 'border-slate-200 hover:border-rose-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="font-bold text-xs text-slate-900">{method.shortLabel}</span>
+                      <span
+                        className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                          active ? 'border-rose-600 bg-rose-600 text-white' : 'border-slate-300'
+                        }`}
+                      >
+                        {active && <Check className="w-2.5 h-2.5" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Group 3: E-Wallet & QRIS */}
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <Wallet className="w-3.5 h-3.5 text-violet-600" />
+                QRIS &amp; E-Wallet
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {ewalletMethods.map((method) => {
+                  const active = paymentMethod === method.code;
+                  return (
+                    <button
+                      key={method.code}
+                      type="button"
+                      onClick={() => setPaymentMethod(method.code)}
+                      className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
+                        active
+                          ? 'border-rose-500 bg-rose-50/70 ring-2 ring-rose-100'
+                          : 'border-slate-200 hover:border-rose-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="font-bold text-xs text-slate-900">{method.shortLabel}</span>
+                      <span
+                        className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                          active ? 'border-rose-600 bg-rose-600 text-white' : 'border-slate-300'
+                        }`}
+                      >
+                        {active && <Check className="w-2.5 h-2.5" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Group 4: Midtrans Online */}
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <CreditCard className="w-3.5 h-3.5 text-slate-600" />
+                Pembayaran Online Otomatis
+              </p>
+              <button
+                type="button"
+                onClick={() => setPaymentMethod(midtransMethod.code)}
+                className={`w-full text-left p-3.5 rounded-xl border transition-all flex items-center justify-between gap-3 ${
+                  paymentMethod === midtransMethod.code
+                    ? 'border-rose-500 bg-rose-50/70 ring-2 ring-rose-100'
+                    : 'border-slate-200 hover:border-rose-200 hover:bg-slate-50'
+                }`}
+              >
+                <div>
+                  <span className="font-bold text-sm text-slate-900 block">{midtransMethod.label}</span>
+                  <span className="text-xs text-slate-500">{midtransMethod.description}</span>
+                </div>
+                <span
+                  className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                    paymentMethod === midtransMethod.code
+                      ? 'border-rose-600 bg-rose-600 text-white'
+                      : 'border-slate-300'
+                  }`}
+                >
+                  {paymentMethod === midtransMethod.code && <Check className="w-3 h-3" />}
+                </span>
+              </button>
+            </div>
+
+            {/* Detail info for selected method */}
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs text-slate-600 space-y-1">
+              <p className="font-bold text-slate-800">Dipilih: {selectedPayment.label}</p>
+              <p>{selectedPayment.description}</p>
+              {selectedPayment.accountNumber && (
+                <p className="text-[11px] text-slate-500">
+                  Tujuan: <span className="font-mono font-semibold text-slate-700">{selectedPayment.accountNumber}</span> ({selectedPayment.accountName}) — rincian lengkap &amp; tombol salin tampil setelah pesanan dibuat.
+                </p>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Right Summary & Submit Button */}
@@ -600,6 +781,10 @@ export default function CheckoutPage() {
                 <span>Diskon</span>
                 <span>Rp0</span>
               </div>
+              <div className="flex justify-between pt-2 border-t border-slate-100">
+                <span>Metode Pembayaran</span>
+                <span className="font-bold text-slate-800 text-right">{selectedPayment.shortLabel}</span>
+              </div>
             </div>
 
             <div className="pt-4 border-t border-slate-100 flex items-baseline justify-between">
@@ -624,7 +809,11 @@ export default function CheckoutPage() {
                 ) : (
                   <>
                     <ShieldCheck className="w-5 h-5" />
-                    Bayar Sekarang
+                    {paymentMethod === 'COD'
+                      ? 'Buat Pesanan (COD)'
+                      : paymentMethod === 'MIDTRANS'
+                      ? 'Bayar Sekarang'
+                      : 'Buat Pesanan & Lihat Cara Bayar'}
                   </>
                 )}
               </button>
@@ -633,13 +822,13 @@ export default function CheckoutPage() {
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-[11px] text-slate-500 space-y-1.5">
               <div className="flex items-center gap-1 font-semibold text-slate-700">
                 <Check className="w-3.5 h-3.5 text-emerald-600" />
-                Midtrans Snap Pembayaran Aman
+                {selectedPayment.label}
               </div>
-              <p>Mendukung QRIS, GoPay, OVO, ShopeePay, Virtual Account BCA, Mandiri, BNI, BRI, & Kartu Kredit.</p>
+              <p>{selectedPayment.description}</p>
             </div>
 
             <p className="text-[10px] text-slate-400 text-center leading-relaxed">
-              Dengan menekan &ldquo;Bayar Sekarang&rdquo;, Anda menyetujui ringkasan pesanan dan kebijakan toko.
+              Dengan melanjutkan pesanan, Anda menyetujui ringkasan pesanan dan kebijakan toko.
             </p>
           </div>
         </div>

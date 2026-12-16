@@ -39,7 +39,7 @@ export default function Navbar() {
               <span className="inline-block animate-wiggle">🌸</span>
             </span>
             <div className="flex flex-col">
-              <span className="font-bold text-base sm:text-lg text-slate-900 tracking-tight leading-none group-hover:text-rose-600 transition-colors">
+              <span className="font-serif font-bold text-base sm:text-lg text-slate-900 tracking-tight leading-none group-hover:text-rose-600 transition-colors">
                 Florist &amp; Hampers
               </span>
               <span className="text-[10px] text-rose-500 tracking-[0.18em] uppercase font-semibold mt-0.5">
