@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { PRISMA_TX_OPTIONS } from '@/lib/prisma-tx';
 import { getAdminSession } from '@/lib/auth';
 
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
@@ -38,7 +39,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
           occasions: { include: { occasion: true } },
         },
       });
-    });
+    }, PRISMA_TX_OPTIONS);
 
     return NextResponse.json(product);
   } catch (err: any) {

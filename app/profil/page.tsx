@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getUserSession, AuthenticatedUser } from '@/lib/user-auth';
 import ProfileClient from './ProfileClient';
-import OrderHistorySection from './OrderHistorySection';
+import OrderHistorySection from '@/components/OrderHistorySection';
 
 export const dynamic = 'force-dynamic';
 

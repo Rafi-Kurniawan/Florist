@@ -1,12 +1,15 @@
 import { MessageCircle, Clock, MapPin, HelpCircle } from 'lucide-react';
-import { buildWhatsAppUrl } from '@/lib/whatsapp';
+import { buildAdminWhatsappUrl } from '@/lib/whatsapp';
 import { getAdminWhatsApp } from '@/lib/whatsapp-server';
 
 export const revalidate = 60;
 
 export default async function HelpPage() {
   const adminWhatsapp = await getAdminWhatsApp();
-  const waHref = buildWhatsAppUrl('Halo Admin Florist, saya butuh bantuan', adminWhatsapp);
+  const waHref = buildAdminWhatsappUrl(
+    'Halo Admin Florist & Hampers, saya butuh bantuan terkait pemesanan buket.',
+    adminWhatsapp
+  );
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
       <div className="text-center space-y-2">

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { PRISMA_TX_OPTIONS } from '@/lib/prisma-tx';
 import { midtransProvider } from '@/lib/payments/midtrans';
 import { releaseOrderInventory, reserveDeliverySlot, reserveProductStock, reserveComponentStock } from '@/lib/inventory';
 import { PaymentStatus, FulfillmentStatus } from '@prisma/client';
@@ -96,7 +97,7 @@ export async function POST(req: NextRequest) {
               where: { id: order.id },
               data: { stock_released_at: null },
             });
-          });
+          }, PRISMA_TX_OPTIONS);
         } catch (reErr: any) {
           // Gagal reservasi ulang -> tandai needs_attention untuk admin hubungi pembeli
           needsAttention = true;

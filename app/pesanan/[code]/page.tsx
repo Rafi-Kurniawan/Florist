@@ -5,7 +5,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { formatRupiah } from '@/lib/pricing';
 import { FULFILLMENT_LABELS, PAYMENT_LABELS } from '@/lib/orders';
 import { getPaymentMethodConfig, getPaymentMethodLabel } from '@/lib/payments/methods';
-import { buildWhatsAppUrl } from '@/lib/whatsapp';
+import { buildAdminWhatsappUrl } from '@/lib/whatsapp';
 import {
   CheckCircle2,
   Clock,
@@ -130,12 +130,15 @@ function OrderStatusContent() {
   const paymentMethodLabel = getPaymentMethodLabel(order.payment_method, order.payment_provider);
   const isCod = order.payment_method === 'COD' || order.payment_provider === 'COD';
 
-  const waUrl = buildWhatsAppUrl(
-    `Halo Admin, saya ingin menanyakan status pesanan kado dengan kode: ${order.code}`,
+  const itemSummary = Array.isArray(order.items) && order.items.length > 0
+    ? order.items.map((item: any) => `${item.name_snapshot} (${item.qty}x)`).join(', ')
+    : 'Buket / Kado Custom';
+  const waUrl = buildAdminWhatsappUrl(
+    `Halo Admin Florist & Hampers, saya ingin bertanya terkait pemesanan buket/kado saya.\nKode Pesanan: ${order.code}\nItem: ${itemSummary}\nTanggal Kirim: ${order.delivery_date}`,
     support?.admin_whatsapp
   );
-  const waConfirmPaymentUrl = buildWhatsAppUrl(
-    `Halo Admin, saya sudah melakukan pembayaran untuk pesanan ${order.code}\nMetode: ${paymentMethodLabel}\nTotal: ${formatRupiah(order.total)}\nMohon bantuannya untuk verifikasi ya.`,
+  const waConfirmPaymentUrl = buildAdminWhatsappUrl(
+    `Halo Admin Florist & Hampers, saya sudah melakukan pembayaran untuk pesanan buket/kado ${order.code}\nMetode: ${paymentMethodLabel}\nTotal: ${formatRupiah(order.total)}\nMohon bantuannya untuk verifikasi ya.`,
     support?.admin_whatsapp
   );
 

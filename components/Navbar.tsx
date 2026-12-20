@@ -3,19 +3,16 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCart } from '@/lib/cart';
-import { ShoppingBag, Sparkles, Search, MessageCircle, Menu, X, Home, Gift } from 'lucide-react';
+import { ShoppingBag, Sparkles, Search, MessageCircle, Menu, X, Home, Gift, ClipboardList } from 'lucide-react';
 import { useState } from 'react';
 import NavbarUserButton from '@/components/NavbarUserButton';
-import { buildWhatsAppUrl } from '@/lib/whatsapp';
+import { buildAdminWhatsappUrl, DEFAULT_BOUQUET_WHATSAPP_MESSAGE } from '@/lib/whatsapp';
 
 export default function Navbar({ adminWhatsapp }: { adminWhatsapp?: string }) {
   const pathname = usePathname();
   const { itemCount, loaded } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const waHref = buildWhatsAppUrl(
-    'Halo Admin Florist, saya ingin bertanya tentang pemesanan kado',
-    adminWhatsapp
-  );
+  const waHref = buildAdminWhatsappUrl(DEFAULT_BOUQUET_WHATSAPP_MESSAGE, adminWhatsapp);
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
@@ -23,7 +20,7 @@ export default function Navbar({ adminWhatsapp }: { adminWhatsapp?: string }) {
   };
 
   const desktopNavClass = (href: string) =>
-    `inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm transition-all ${isActive(href)
+    `inline-flex items-center gap-1.5 px-3 xl:px-3.5 py-1.5 rounded-full text-xs xl:text-sm whitespace-nowrap transition-all ${isActive(href)
       ? 'bg-gradient-to-r from-rose-600 to-pink-500 text-white font-semibold shadow-sm'
       : 'font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50/70'
     }`;
@@ -69,6 +66,10 @@ export default function Navbar({ adminWhatsapp }: { adminWhatsapp?: string }) {
             <Link href="/rakit" className={desktopNavClass('/rakit')}>
               <Sparkles className={`w-4 h-4 ${isActive('/rakit') ? 'text-white' : 'text-rose-500'}`} />
               Rakit Kadomu
+            </Link>
+            <Link href="/pesanan" className={desktopNavClass('/pesanan')}>
+              <ClipboardList className={`w-3.5 h-3.5 ${isActive('/pesanan') ? 'text-white' : 'text-rose-500'}`} />
+              Riwayat Pesanan
             </Link>
             <Link href="/lacak" className={desktopNavClass('/lacak')}>
               <Search className={`w-3.5 h-3.5 ${isActive('/lacak') ? 'text-white' : 'text-rose-500'}`} />
@@ -143,6 +144,14 @@ export default function Navbar({ adminWhatsapp }: { adminWhatsapp?: string }) {
           >
             <Sparkles className={`w-4 h-4 ${isActive('/rakit') ? 'text-white' : 'text-rose-500'}`} />
             Rakit Kadomu Sendiri
+          </Link>
+          <Link
+            href="/pesanan"
+            onClick={() => setMobileMenuOpen(false)}
+            className={mobileNavClass('/pesanan')}
+          >
+            <ClipboardList className={`w-4 h-4 ${isActive('/pesanan') ? 'text-white' : 'text-rose-500'}`} />
+            Riwayat Pesanan
           </Link>
           <Link
             href="/lacak"

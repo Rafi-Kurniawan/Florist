@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Loader2, MessageCircle, Send, X } from "lucide-react";
-import { buildWhatsAppUrl, resolveAdminWhatsApp } from "@/lib/whatsapp";
+import {
+  buildAdminWhatsappUrl,
+  DEFAULT_BOUQUET_WHATSAPP_MESSAGE,
+  resolveAdminWhatsApp,
+} from "@/lib/whatsapp";
 
 type Msg = { role: "user" | "assistant"; content: string; handoff?: boolean };
 
@@ -18,9 +22,9 @@ const SUGGESTIONS = [
 
 function waLink(note: string, adminWhatsapp?: string) {
   const text = note
-    ? `Halo admin, saya butuh bantuan. ${note}`
-    : "Halo admin, saya butuh bantuan.";
-  return buildWhatsAppUrl(text, adminWhatsapp);
+    ? `Halo Admin Florist & Hampers, saya butuh bantuan terkait pemesanan buket. ${note}`
+    : DEFAULT_BOUQUET_WHATSAPP_MESSAGE;
+  return buildAdminWhatsappUrl(text, adminWhatsapp);
 }
 
 export default function ChatWidget({
