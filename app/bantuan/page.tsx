@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { MessageCircle, Clock, MapPin, Mail, HelpCircle } from 'lucide-react';
+import { buildAdminWhatsappUrl } from '@/lib/whatsapp';
 
 export default function HelpPage() {
   return (
@@ -24,7 +25,9 @@ export default function HelpPage() {
           <h2 className="font-bold text-sm text-slate-900">WhatsApp Resmi</h2>
           <p className="text-xs text-slate-500">Respon cepat untuk konsultasi dan pertanyaan pesanan</p>
           <Link
-            href="https://wa.me/6281234567890?text=Halo%20Admin%20Florist,%20saya%20butuh%20bantuan"
+            href={buildAdminWhatsappUrl(
+              'Halo Admin Florist & Hampers, saya butuh bantuan terkait pemesanan buket.'
+            )}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-block px-4 py-2 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-colors"

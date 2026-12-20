@@ -1,4 +1,5 @@
 import { prisma } from './prisma';
+import { PRISMA_TX_OPTIONS } from './prisma-tx';
 import { StockEntityType } from '@prisma/client';
 
 export interface ReserveItemRequest {
@@ -86,34 +87,32 @@ export async function reserveComponentStock(
   qty: number,
   orderId?: string
 ): Promise<boolean> {
-  const comp = await tx.component.findUnique({ where: { id: componentId } });
-  if (!comp || !comp.is_active) return false;
-
-  // Jika stock === null, berarti stok tidak terbatas (misal TAMBAHAN pita/balon)
-  if (comp.stock === null) return true;
-
-  const affected = await tx.$executeRaw`
+  // Single atomic update handles both unlimited stock (NULL) and bounded stock
+  const rows = await tx.$queryRaw<Array<{ stock: number | null }>>`
     UPDATE component
-       SET stock = stock - ${qty},
+       SET stock = CASE WHEN stock IS NULL THEN NULL ELSE stock - ${qty} END,
            updated_at = NOW()
      WHERE id = ${componentId}
        AND is_active = true
-       AND (stock >= ${qty})
+       AND (stock IS NULL OR stock >= ${qty})
+    RETURNING stock
   `;
 
-  if (affected === 1) {
-    await tx.stockMovement.create({
-      data: {
-        entity_type: StockEntityType.COMPONENT,
-        entity_id: componentId,
-        delta: -qty,
-        reason: 'RESERVATION',
-        order_id: orderId,
-      },
-    });
-    return true;
-  }
-  return false;
+  if (rows.length !== 1) return false;
+
+  // Jika stock === null, berarti stok tidak terbatas (misal TAMBAHAN pita/balon)
+  if (rows[0].stock === null) return true;
+
+  await tx.stockMovement.create({
+    data: {
+      entity_type: StockEntityType.COMPONENT,
+      entity_id: componentId,
+      delta: -qty,
+      reason: 'RESERVATION',
+      order_id: orderId,
+    },
+  });
+  return true;
 }
 
 /**
@@ -126,9 +125,6 @@ export async function reserveProductStock(
   qty: number,
   orderId?: string
 ): Promise<boolean> {
-  const prod = await tx.product.findUnique({ where: { id: productId } });
-  if (!prod || !prod.is_active) return false;
-
   const affected = await tx.$executeRaw`
     UPDATE product
        SET stock = stock - ${qty},
@@ -233,5 +229,5 @@ export async function releaseOrderInventory(orderId: string, reason: 'EXPIRED' |
     });
 
     return true;
-  });
+  }, PRISMA_TX_OPTIONS);
 }

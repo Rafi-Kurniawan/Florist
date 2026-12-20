@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { PRISMA_TX_OPTIONS } from '@/lib/prisma-tx';
 import { getAdminSession } from '@/lib/auth';
 import { generateOrderCode, generateAccessToken } from '@/lib/orders';
 import { reserveDeliverySlot, reserveProductStock, reserveComponentStock } from '@/lib/inventory';
@@ -279,7 +280,7 @@ export async function POST(req: NextRequest) {
           },
         },
       });
-    });
+    }, PRISMA_TX_OPTIONS);
 
     return NextResponse.json(newOrder, { status: 201 });
   } catch (err: any) {

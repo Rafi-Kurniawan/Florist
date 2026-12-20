@@ -191,6 +191,9 @@ export default function ProfileClient({
         </button>
       </div>
 
+      {/* Riwayat Pesanan tampil langsung di atas agar mudah ditemukan */}
+      {children}
+
       {/* Form Edit Profil & Ganti Password */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Edit Profil */}
@@ -433,9 +436,6 @@ export default function ProfileClient({
           </form>
         </section>
       </div>
-
-      {/* Slot untuk Riwayat Pesanan (Tahap d) */}
-      {children}
       </div>
     </div>
   );

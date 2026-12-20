@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { releaseOrderInventory } from '@/lib/inventory';
+import { normalizeWhatsappNumber } from '@/lib/whatsapp';
 import { PaymentStatus, FulfillmentStatus } from '@prisma/client';
 
 export const dynamic = 'force-dynamic';
@@ -96,7 +97,7 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
         status_history: order.status_history,
       },
       support: {
-        admin_whatsapp: waSetting?.value || '6281234567890',
+        admin_whatsapp: normalizeWhatsappNumber(waSetting?.value),
         store_name: storeNameSetting?.value || 'Florist & Hampers Studio',
       },
     });

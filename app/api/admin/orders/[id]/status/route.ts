@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { PRISMA_TX_OPTIONS } from '@/lib/prisma-tx';
 import { getAdminSession } from '@/lib/auth';
 import { isValidFulfillmentTransition, isValidPaymentTransition } from '@/lib/orders';
 import { FulfillmentStatus, PaymentStatus } from '@prisma/client';
@@ -84,7 +85,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
           status_history: true,
         },
       });
-    });
+    }, PRISMA_TX_OPTIONS);
 
     return NextResponse.json(updatedOrder);
   } catch (err: any) {

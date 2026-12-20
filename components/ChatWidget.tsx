@@ -2,10 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Loader2, MessageCircle, Send, X } from "lucide-react";
+import {
+  buildAdminWhatsappUrl,
+  DEFAULT_BOUQUET_WHATSAPP_MESSAGE,
+  normalizeWhatsappNumber,
+} from "@/lib/whatsapp";
 
 type Msg = { role: "user" | "assistant"; content: string; handoff?: boolean };
 
-const WA_NUMBER = process.env.NEXT_PUBLIC_WA_NUMBER || "6281234567890";
+const WA_NUMBER = normalizeWhatsappNumber(process.env.NEXT_PUBLIC_WA_NUMBER);
 const HANDOFF_TAG = "[[ADMIN]]";
 const GREETING =
   "Halo! Saya asisten Florist & Hampers. Mau tanya soal hadiah, cara merakit buket, atau pengiriman?";
@@ -18,9 +23,9 @@ const SUGGESTIONS = [
 
 function waLink(note: string) {
   const text = note
-    ? `Halo admin, saya butuh bantuan. ${note}`
-    : "Halo admin, saya butuh bantuan.";
-  return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
+    ? `Halo Admin Florist & Hampers, saya butuh bantuan terkait pemesanan buket. ${note}`
+    : DEFAULT_BOUQUET_WHATSAPP_MESSAGE;
+  return buildAdminWhatsappUrl(text, WA_NUMBER);
 }
 
 export default function ChatWidget() {

@@ -40,6 +40,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/pesanan" className="inline-block hover:text-rose-400 hover:translate-x-1 transition-all">
+                  Riwayat Pesanan
+                </Link>
+              </li>
+              <li>
                 <Link href="/lacak" className="inline-block hover:text-rose-400 hover:translate-x-1 transition-all">
                   Lacak Pesanan
                 </Link>

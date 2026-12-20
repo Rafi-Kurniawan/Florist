@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { PRISMA_TX_OPTIONS } from '@/lib/prisma-tx';
 import { generateOrderCode, generateAccessToken } from '@/lib/orders';
 import { calculateOrderPrice, validateUnitCapacity, OrderItemInput } from '@/lib/pricing';
 import { reserveDeliverySlot, reserveComponentStock, reserveProductStock } from '@/lib/inventory';
@@ -309,7 +310,7 @@ export async function POST(req: NextRequest) {
       });
 
       return createdOrder;
-    });
+    }, PRISMA_TX_OPTIONS);
 
     // 7. Buat transaksi pembayaran sesuai metode yang dipilih
     let snapToken: string | null = null;

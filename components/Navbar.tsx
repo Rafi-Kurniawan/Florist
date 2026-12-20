@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCart } from '@/lib/cart';
-import { ShoppingBag, Sparkles, Search, MessageCircle, Menu, X, Home, Gift } from 'lucide-react';
+import { ShoppingBag, Sparkles, Search, MessageCircle, Menu, X, Home, Gift, ClipboardList } from 'lucide-react';
 import { useState } from 'react';
 import NavbarUserButton from '@/components/NavbarUserButton';
+import { buildAdminWhatsappUrl } from '@/lib/whatsapp';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -18,7 +19,7 @@ export default function Navbar() {
   };
 
   const desktopNavClass = (href: string) =>
-    `inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm transition-all ${isActive(href)
+    `inline-flex items-center gap-1.5 px-3 xl:px-3.5 py-1.5 rounded-full text-xs xl:text-sm whitespace-nowrap transition-all ${isActive(href)
       ? 'bg-gradient-to-r from-rose-600 to-pink-500 text-white font-semibold shadow-sm'
       : 'font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50/70'
     }`;
@@ -65,6 +66,10 @@ export default function Navbar() {
               <Sparkles className={`w-4 h-4 ${isActive('/rakit') ? 'text-white' : 'text-rose-500'}`} />
               Rakit Kadomu
             </Link>
+            <Link href="/pesanan" className={desktopNavClass('/pesanan')}>
+              <ClipboardList className={`w-3.5 h-3.5 ${isActive('/pesanan') ? 'text-white' : 'text-rose-500'}`} />
+              Riwayat Pesanan
+            </Link>
             <Link href="/lacak" className={desktopNavClass('/lacak')}>
               <Search className={`w-3.5 h-3.5 ${isActive('/lacak') ? 'text-white' : 'text-rose-500'}`} />
               Lacak Pesanan
@@ -74,7 +79,7 @@ export default function Navbar() {
           {/* Right Action Group: WhatsApp, Cart, Divider, Account */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <Link
-              href="https://wa.me/6281234567890?text=Halo%20Admin%20Florist,%20saya%20ingin%20bertanya%20tentang%20pemesanan%20kado"
+              href={buildAdminWhatsappUrl()}
               target="_blank"
               rel="noopener noreferrer"
               title="WhatsApp Admin"
@@ -140,6 +145,14 @@ export default function Navbar() {
             Rakit Kadomu Sendiri
           </Link>
           <Link
+            href="/pesanan"
+            onClick={() => setMobileMenuOpen(false)}
+            className={mobileNavClass('/pesanan')}
+          >
+            <ClipboardList className={`w-4 h-4 ${isActive('/pesanan') ? 'text-white' : 'text-rose-500'}`} />
+            Riwayat Pesanan
+          </Link>
+          <Link
             href="/lacak"
             onClick={() => setMobileMenuOpen(false)}
             className={mobileNavClass('/lacak')}
@@ -151,7 +164,7 @@ export default function Navbar() {
           <div className="pt-2 mt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2">
             <NavbarUserButton variant="mobile" onNavigate={() => setMobileMenuOpen(false)} />
             <Link
-              href="https://wa.me/6281234567890?text=Halo%20Admin%20Florist,%20saya%20ingin%20bertanya%20tentang%20pemesanan%20kado"
+              href={buildAdminWhatsappUrl()}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setMobileMenuOpen(false)}
