@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Loader2, MessageCircle, Send, X } from "lucide-react";
+import { buildWhatsAppUrl, resolveAdminWhatsApp } from "@/lib/whatsapp";
 
 type Msg = { role: "user" | "assistant"; content: string; handoff?: boolean };
 
-const WA_NUMBER = process.env.NEXT_PUBLIC_WA_NUMBER || "6281234567890";
 const HANDOFF_TAG = "[[ADMIN]]";
 const GREETING =
   "Halo! Saya asisten Florist & Hampers. Mau tanya soal hadiah, cara merakit buket, atau pengiriman?";
@@ -16,14 +16,19 @@ const SUGGESTIONS = [
   "Bagaimana cara lacak pesanan?",
 ];
 
-function waLink(note: string) {
+function waLink(note: string, adminWhatsapp?: string) {
   const text = note
     ? `Halo admin, saya butuh bantuan. ${note}`
     : "Halo admin, saya butuh bantuan.";
-  return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
+  return buildWhatsAppUrl(text, adminWhatsapp);
 }
 
-export default function ChatWidget() {
+export default function ChatWidget({
+  adminWhatsapp,
+}: {
+  adminWhatsapp?: string;
+}) {
+  const resolvedWaNumber = resolveAdminWhatsApp(adminWhatsapp);
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -178,9 +183,9 @@ export default function ChatWidget() {
                   >
                     {m.content}
                   </div>
-                  {m.handoff && WA_NUMBER && (
+                  {m.handoff && resolvedWaNumber && (
                     <a
-                      href={waLink(lastUserMessage)}
+                      href={waLink(lastUserMessage, resolvedWaNumber)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"

@@ -6,11 +6,16 @@ import { useCart } from '@/lib/cart';
 import { ShoppingBag, Sparkles, Search, MessageCircle, Menu, X, Home, Gift } from 'lucide-react';
 import { useState } from 'react';
 import NavbarUserButton from '@/components/NavbarUserButton';
+import { buildWhatsAppUrl } from '@/lib/whatsapp';
 
-export default function Navbar() {
+export default function Navbar({ adminWhatsapp }: { adminWhatsapp?: string }) {
   const pathname = usePathname();
   const { itemCount, loaded } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const waHref = buildWhatsAppUrl(
+    'Halo Admin Florist, saya ingin bertanya tentang pemesanan kado',
+    adminWhatsapp
+  );
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
@@ -73,8 +78,8 @@ export default function Navbar() {
 
           {/* Right Action Group: WhatsApp, Cart, Divider, Account */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            <Link
-              href="https://wa.me/6281234567890?text=Halo%20Admin%20Florist,%20saya%20ingin%20bertanya%20tentang%20pemesanan%20kado"
+            <a
+              href={waHref}
               target="_blank"
               rel="noopener noreferrer"
               title="WhatsApp Admin"
@@ -82,7 +87,7 @@ export default function Navbar() {
             >
               <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
               <span className="hidden xl:inline">WhatsApp</span>
-            </Link>
+            </a>
 
             <Link
               href="/keranjang"
@@ -150,8 +155,8 @@ export default function Navbar() {
 
           <div className="pt-2 mt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2">
             <NavbarUserButton variant="mobile" onNavigate={() => setMobileMenuOpen(false)} />
-            <Link
-              href="https://wa.me/6281234567890?text=Halo%20Admin%20Florist,%20saya%20ingin%20bertanya%20tentang%20pemesanan%20kado"
+            <a
+              href={waHref}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setMobileMenuOpen(false)}
@@ -159,7 +164,7 @@ export default function Navbar() {
             >
               <MessageCircle className="w-4 h-4 text-emerald-600" />
               WhatsApp Admin
-            </Link>
+            </a>
           </div>
         </div>
       )}

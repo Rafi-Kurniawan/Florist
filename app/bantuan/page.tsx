@@ -1,7 +1,12 @@
-import Link from 'next/link';
-import { MessageCircle, Clock, MapPin, Mail, HelpCircle } from 'lucide-react';
+import { MessageCircle, Clock, MapPin, HelpCircle } from 'lucide-react';
+import { buildWhatsAppUrl } from '@/lib/whatsapp';
+import { getAdminWhatsApp } from '@/lib/whatsapp-server';
 
-export default function HelpPage() {
+export const revalidate = 60;
+
+export default async function HelpPage() {
+  const adminWhatsapp = await getAdminWhatsApp();
+  const waHref = buildWhatsAppUrl('Halo Admin Florist, saya butuh bantuan', adminWhatsapp);
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
       <div className="text-center space-y-2">
@@ -23,14 +28,14 @@ export default function HelpPage() {
           </div>
           <h2 className="font-bold text-sm text-slate-900">WhatsApp Resmi</h2>
           <p className="text-xs text-slate-500">Respon cepat untuk konsultasi dan pertanyaan pesanan</p>
-          <Link
-            href="https://wa.me/6281234567890?text=Halo%20Admin%20Florist,%20saya%20butuh%20bantuan"
+          <a
+            href={waHref}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-block px-4 py-2 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-colors"
           >
             Chat WhatsApp
-          </Link>
+          </a>
         </div>
 
         <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-3 text-center">

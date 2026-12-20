@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { formatRupiah } from '@/lib/pricing';
 import { FULFILLMENT_LABELS, PAYMENT_LABELS } from '@/lib/orders';
 import { getPaymentMethodConfig, getPaymentMethodLabel } from '@/lib/payments/methods';
+import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import {
   CheckCircle2,
   Clock,
@@ -129,13 +130,14 @@ function OrderStatusContent() {
   const paymentMethodLabel = getPaymentMethodLabel(order.payment_method, order.payment_provider);
   const isCod = order.payment_method === 'COD' || order.payment_provider === 'COD';
 
-  const waNumber = support?.admin_whatsapp || '6281234567890';
-  const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(
-    `Halo Admin, saya ingin menanyakan status pesanan kado dengan kode: ${order.code}`
-  )}`;
-  const waConfirmPaymentUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(
-    `Halo Admin, saya sudah melakukan pembayaran untuk pesanan ${order.code}\nMetode: ${paymentMethodLabel}\nTotal: ${formatRupiah(order.total)}\nMohon bantuannya untuk verifikasi ya.`
-  )}`;
+  const waUrl = buildWhatsAppUrl(
+    `Halo Admin, saya ingin menanyakan status pesanan kado dengan kode: ${order.code}`,
+    support?.admin_whatsapp
+  );
+  const waConfirmPaymentUrl = buildWhatsAppUrl(
+    `Halo Admin, saya sudah melakukan pembayaran untuk pesanan ${order.code}\nMetode: ${paymentMethodLabel}\nTotal: ${formatRupiah(order.total)}\nMohon bantuannya untuk verifikasi ya.`,
+    support?.admin_whatsapp
+  );
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -331,7 +333,7 @@ function OrderStatusContent() {
             )}
 
             <div className="pt-1">
-              <Link
+              <a
                 href={waConfirmPaymentUrl}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -339,7 +341,7 @@ function OrderStatusContent() {
               >
                 <MessageCircle className="w-4 h-4" />
                 Konfirmasi Pembayaran via WhatsApp
-              </Link>
+              </a>
             </div>
           </div>
         )
@@ -452,7 +454,7 @@ function OrderStatusContent() {
 
       {/* WhatsApp Help CTA (PRD D-04) */}
       <div className="text-center pt-2">
-        <Link
+        <a
           href={waUrl}
           target="_blank"
           rel="noopener noreferrer"
@@ -460,7 +462,7 @@ function OrderStatusContent() {
         >
           <MessageCircle className="w-5 h-5 text-emerald-600" />
           Hubungi Admin via WhatsApp
-        </Link>
+        </a>
       </div>
     </div>
   );

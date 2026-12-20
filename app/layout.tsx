@@ -7,6 +7,7 @@ import Footer from '@/components/Footer';
 import ChatWidget from '@/components/ChatWidget';
 import ScrollProgressBar from '@/components/ScrollProgressBar';
 import PageTransition from '@/components/PageTransition';
+import { getAdminWhatsApp } from '@/lib/whatsapp-server';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -37,22 +38,24 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const adminWhatsapp = await getAdminWhatsApp();
+
   return (
     <html lang="id" className={`${plusJakartaSans.variable} ${playfairDisplay.variable}`}>
       <body className="font-sans antialiased min-h-screen flex flex-col">
         <CartProvider>
           <ScrollProgressBar />
-          <Navbar />
+          <Navbar adminWhatsapp={adminWhatsapp} />
           <main className="flex-1">
             <PageTransition>{children}</PageTransition>
           </main>
           <Footer />
-          <ChatWidget />
+          <ChatWidget adminWhatsapp={adminWhatsapp} />
         </CartProvider>
       </body>
     </html>

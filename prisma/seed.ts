@@ -48,7 +48,7 @@ async function main() {
   // 2. Pengaturan (Setting)
   const initialSettings = [
     { key: 'store_name', value: 'Florist & Hampers Studio' },
-    { key: 'admin_whatsapp', value: '6281234567890' },
+    { key: 'admin_whatsapp', value: '6285233749306' },
     { key: 'support_hours', value: '08:00 - 18:00 WIB' },
     { key: 'lead_time_days', value: '1' },
     { key: 'default_daily_capacity', value: '10' },
